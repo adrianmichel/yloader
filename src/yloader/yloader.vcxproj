@@ -265,10 +265,10 @@
     <ClInclude Include="DataValidationSettingsPage.h" />
     <ClInclude Include="downloader.h" />
     <ClInclude Include="DownloadListCtrl.h" />
+    <ClInclude Include="SymbolsListCtrl.h" />
     <ClInclude Include="DropEdit.h" />
     <ClInclude Include="EmptyDataPathPromptDlg.h" />
     <ClInclude Include="GeneralSettingsPage.h" />
-    <ClInclude Include="HListBox.h" />
     <ClInclude Include="LoginSettingsPage.h" />
     <ClInclude Include="MainFrm.h" />
     <ClInclude Include="mru.h" />
@@ -296,7 +296,6 @@
     <ClCompile Include="DropEdit.cpp" />
     <ClCompile Include="EmptyDataPathPromptDlg.cpp" />
     <ClCompile Include="GeneralSettingsPage.cpp" />
-    <ClCompile Include="HListBox.cpp" />
     <ClCompile Include="LoginSettingsPage.cpp" />
     <ClCompile Include="MainFrm.cpp" />
     <ClCompile Include="OutputSettingsPage.cpp" />

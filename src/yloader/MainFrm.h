@@ -25,7 +25,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <boost/regex.hpp>
 #include "DownloadListCtrl.h"
 #include "EmptyDataPathPromptDlg.h"
-#include "HListBox.h"
 #include "YloaderView.h"
 #include "downloader.h"
 #include "dropedit.h"

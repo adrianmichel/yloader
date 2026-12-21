@@ -413,6 +413,7 @@ void CYLoaderView::OnInitialUpdate() {
 
   setStatistics(m_statistics);
   m_events.init();
+  m_symbols.init();
 
   setDataSourceText();
 
@@ -879,7 +880,7 @@ void CYLoaderView::refresh() {
   }
   catch (const FileSymbolsParserException&) {
     // error in the symbols list, clear the list box
-    m_symbols.ResetContent();
+    m_symbols.clear();
   }
 }
 
