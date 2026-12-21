@@ -375,10 +375,18 @@ class MISC_API Version {
     return o.str();
   }
 
+  // Leaves out trailing zero parts: 6.1.0.0 -> "6.1", 6.1.2.0 -> "6.1.2".
+  // Major and minor are always shown. The result parses back to the same
+  // version, since missing parts are read as 0.
   std::wstring toString() const {
     std::wostringstream o;
-    o << toShortString() << VERSION_SEPARATOR << revision() << VERSION_SEPARATOR
-      << build();
+    o << toShortString();
+    if (revision() != 0 || build() != 0) {
+      o << VERSION_SEPARATOR << revision();
+    }
+    if (build() != 0) {
+      o << VERSION_SEPARATOR << build();
+    }
     return o.str();
   }
 };
