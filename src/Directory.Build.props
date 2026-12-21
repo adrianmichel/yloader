@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <!--
+      vcpkg's built-in app-local deployment (z-applocal) records the source
+      DLLs in external\vcpkg\installed\...\bin in the project's write tlog,
+      so Clean and Rebuild delete vcpkg's own libcurl.dll and libz.dll.
+      The PowerShell deployment script records the copies in the output
+      folder, which is what Clean should remove.
+    -->
+    <VcpkgXUseBuiltInApplocalDeps>false</VcpkgXUseBuiltInApplocalDeps>
+  </PropertyGroup>
+</Project>
