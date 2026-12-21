@@ -75,7 +75,7 @@ Section "Dummy Section" SecDummy
   File ${INDIR}\misc.dll
   File ${INDIR}\miscwin.dll
   File ${INDIR}\yahooplugin.ypi
-  File ${INDIR}\zlib1.dll
+  File ${INDIR}\libz.dll
   File ${INDIR}\libcurl.dll
   File license.txt
 
@@ -105,7 +105,7 @@ Section "Uninstall"
   Delete $INSTDIR\misc.dll
   Delete $INSTDIR\miscwin.dll
   Delete $INSTDIR\yahooplugin.ypi
-  Delete ${INDIR}\zlib1.dll
+  Delete ${INDIR}\libz.dll
   Delete ${INDIR}\libcurl.dll
   Delete $INSTDIR\license.txt
 

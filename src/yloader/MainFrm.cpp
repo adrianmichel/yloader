@@ -77,7 +77,7 @@ static UINT indicators[] = {
 
 CMainFrame::CMainFrame() {
   // TODO: add member initialization code here
-  theApp.m_nAppLook = theApp.GetInt(L"ApplicationLook", ID_VIEW_APPLOOK_OFF_2007_BLUE);
+  theApp.m_nAppLook = theApp.GetInt(L"ApplicationLookNew", ID_VIEW_APPLOOK_WIN_XP);
 }
 
 CMainFrame::~CMainFrame() {}

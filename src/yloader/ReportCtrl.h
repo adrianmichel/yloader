@@ -72,6 +72,23 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 
 class CYReportCtrl : public CListCtrl {
+public:
+  void MeasureRowHeight();
+  // Makes the last column fill the remaining width, now and whenever
+// another column is resized, so no horizontal scrollbar appears.
+  void EnableFitLastColumn();
+protected:
+  virtual BOOL OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult);
+  LRESULT DrawHeader(LPNMCUSTOMDRAW cd);
+  int GetAvailableWidth() const;
+  int GetMinLastColumnWidth() const;
+  void FitLastColumn();
+private:
+  int m_nRowHeight = 0;
+  bool m_bFitLastColumn = false;
+  bool m_bFitting = false;
+  CFont m_headerFont;
+
  public:
   //////////////////////////////////////////////////////////////////////
   //		Constructor & Destructor
@@ -292,6 +309,7 @@ class CYReportCtrl : public CListCtrl {
   afx_msg void OnRButtonDown(UINT nFlags, CPoint point);
   afx_msg void OnRButtonDblClk(UINT nFlags, CPoint point);
   afx_msg void OnCustomDraw(NMHDR* pNMHDR, LRESULT* pResult);
+  afx_msg void OnNcPaint();
   //}}AFX_MSG
 
   DECLARE_MESSAGE_MAP()

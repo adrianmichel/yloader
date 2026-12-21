@@ -192,27 +192,301 @@ ON_WM_MBUTTONDBLCLK()
 ON_WM_RBUTTONDOWN()
 ON_WM_RBUTTONDBLCLK()
 ON_NOTIFY_REFLECT(NM_CUSTOMDRAW, OnCustomDraw)
+ON_WM_NCPAINT()
 //}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 
 /////////////////////////////////////////////////////////////////////////////
 // CYReportCtrl message handlers
-void ::CYReportCtrl::OnCustomDraw(NMHDR* pNMHDR, LRESULT* pResult) {
+void CYReportCtrl::OnCustomDraw(NMHDR* pNMHDR, LRESULT* pResult) {
   LPNMLVCUSTOMDRAW lplvcd = (LPNMLVCUSTOMDRAW)pNMHDR;
+  const COLORREF GRID_COLOR = RGB(200, 200, 200);
+  const COLORREF STRIPE_COLOR = RGB(245, 245, 245);
 
-  if (lplvcd->nmcd.dwDrawStage == CDDS_PREPAINT) {
-    *pResult = CDRF_NOTIFYITEMDRAW;
-  } else if (lplvcd->nmcd.dwDrawStage == CDDS_ITEMPREPAINT) {
+  switch (lplvcd->nmcd.dwDrawStage) {
+  case CDDS_PREPAINT:
+    *pResult = CDRF_NOTIFYITEMDRAW | CDRF_NOTIFYPOSTPAINT;
+    break;
+
+  case CDDS_ITEMPREPAINT:
     *pResult = CDRF_NOTIFYSUBITEMDRAW;
-  } else if (lplvcd->nmcd.dwDrawStage == (CDDS_ITEMPREPAINT | CDDS_SUBITEM)) {
+    break;
+
+  case CDDS_ITEMPREPAINT | CDDS_SUBITEM: {
     CItemData* p = reinterpret_cast<CItemData*>(
-        CListCtrl::GetItemData(lplvcd->nmcd.dwItemSpec));
+      CListCtrl::GetItemData(lplvcd->nmcd.dwItemSpec));
     ASSERT(p != NULL);
     ASSERT(lplvcd->iSubItem >= 0 &&
-           lplvcd->iSubItem < p->aTextColors.GetSize());
+      lplvcd->iSubItem < p->aTextColors.GetSize());
+    COLORREF bk = p->aBkColors[lplvcd->iSubItem];
+    if (bk == ::GetSysColor(COLOR_WINDOW) && (lplvcd->nmcd.dwItemSpec & 1))
+      bk = STRIPE_COLOR;
     lplvcd->clrText = p->aTextColors[lplvcd->iSubItem];
-    lplvcd->clrTextBk = p->aBkColors[lplvcd->iSubItem];
+    lplvcd->clrTextBk = bk;
     *pResult = CDRF_DODEFAULT;
+    break;
+  }
+
+    case CDDS_POSTPAINT: {
+      CDC* pDC = CDC::FromHandle(lplvcd->nmcd.hdc);
+      CRect client, hdr, rc;
+      GetClientRect(&client);
+      GetHeaderCtrl()->GetWindowRect(&hdr);
+      ScreenToClient(&hdr);
+
+      const int count = GetItemCount();
+      const int top = count > 0 ? GetTopIndex() : 0;
+      int rowH = m_nRowHeight;
+      int y0 = hdr.bottom;
+      if (count > 0 && CListCtrl::GetItemRect(top, &rc, LVIR_BOUNDS)) {
+        rowH = rc.Height();
+        y0 = rc.top;
+      }
+
+      // Column edges
+      const int n = GetColumnCount();
+      std::vector<int> edges;
+      int x = -GetScrollPos(SB_HORZ);
+      if (n > 0) {
+        std::vector<int> order(n);
+        GetColumnOrderArray(order.data(), n);
+        for (int i = 0; i < n; ++i) {
+          x += GetColumnWidth(order[i]);
+          edges.push_back(x);
+        }
+      }
+      const int colsEnd = x;
+
+      // Stripes: empty rows get the full width; real rows only need the
+      // area right of the last column (their cells are painted above)
+      if (rowH > 0) {
+        int idx = top;
+        for (int y = y0; y < client.bottom; y += rowH, ++idx) {
+          if (!(idx & 1)) continue;
+          const int left = idx < count ? colsEnd : client.left;
+          if (left < client.right)
+            pDC->FillSolidRect(left, y, client.right - left, rowH, STRIPE_COLOR);
+        }
+      }
+
+      CPen pen(PS_SOLID, 1, GRID_COLOR);
+      CPen* pOld = pDC->SelectObject(&pen);
+
+      // Horizontal row lines
+      if (rowH > 0) {
+        for (int y = y0 + rowH; y <= client.bottom; y += rowH) {
+          pDC->MoveTo(client.left, y - 1);
+          pDC->LineTo(client.right, y - 1);
+        }
+      }
+
+      // Vertical column lines, none after the last column
+      for (size_t i = 0; i + 1 < edges.size(); ++i) {
+        pDC->MoveTo(edges[i] - 1, hdr.bottom);
+        pDC->LineTo(edges[i] - 1, client.bottom);
+      }
+
+      pDC->SelectObject(pOld);
+      *pResult = CDRF_DODEFAULT;
+      break;
+    }
+
+  default:
+    *pResult = CDRF_DODEFAULT;
+    break;
+  }
+}
+
+void CYReportCtrl::EnableFitLastColumn() {
+  m_bFitLastColumn = true;
+  FitLastColumn();
+}
+
+// Client width, minus a vertical scrollbar if one isn't showing yet, so the
+// total stays the same before and after the list fills up
+int CYReportCtrl::GetAvailableWidth() const {
+  CRect rc;
+  GetClientRect(&rc);
+  int w = rc.Width();
+  if (!(GetStyle() & WS_VSCROLL))
+    w -= ::GetSystemMetricsForDpi(SM_CXVSCROLL, ::GetDpiForWindow(m_hWnd));
+  return w;
+}
+
+int CYReportCtrl::GetMinLastColumnWidth() const {
+  return ::MulDiv(60, ::GetDpiForWindow(m_hWnd), 96);
+}
+
+void CYReportCtrl::FitLastColumn() {
+  CHeaderCtrl* pHdr = CListCtrl::GetHeaderCtrl();
+  const int n = pHdr ? pHdr->GetItemCount() : 0;
+  if (n < 1 || m_bFitting) return;
+  const int last = pHdr->OrderToIndex(n - 1);
+
+  int others = 0;
+  for (int i = 0; i < n; ++i)
+    if (i != last) others += GetColumnWidth(i);
+
+  m_bFitting = true;
+  SetColumnWidth(last, max(GetAvailableWidth() - others, GetMinLastColumnWidth()));
+  m_bFitting = false;
+}
+
+// The header sends its notifications to its parent, which is this list
+BOOL CYReportCtrl::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult) {
+  NMHDR* nm = reinterpret_cast<NMHDR*>(lParam);
+  CHeaderCtrl* pHdr = CListCtrl::GetHeaderCtrl();
+  if (!pHdr || nm->hwndFrom != pHdr->m_hWnd)
+    return CListCtrl::OnNotify(wParam, lParam, pResult);
+
+  if (nm->code == NM_CUSTOMDRAW) {
+    *pResult = DrawHeader(reinterpret_cast<LPNMCUSTOMDRAW>(lParam));
+    return TRUE;
+  }
+
+  if (m_bFitLastColumn && !m_bFitting) {
+    NMHEADER* nh = reinterpret_cast<NMHEADER*>(lParam);
+    const int n = pHdr->GetItemCount();
+    const int last = n > 0 ? pHdr->OrderToIndex(n - 1) : -1;
+
+    switch (nm->code) {
+      // The last column only fills the leftover space: don't let the user
+      // drag or double-click its right edge
+    case HDN_BEGINTRACKA:
+    case HDN_BEGINTRACKW:
+    case HDN_DIVIDERDBLCLICKA:
+    case HDN_DIVIDERDBLCLICKW:
+      if (nh->iItem == last) {
+        *pResult = TRUE;
+        return TRUE;
+      }
+      break;
+
+      // Stop another column from growing so far that the last one would
+      // drop below its minimum width
+    case HDN_ITEMCHANGINGA:
+    case HDN_ITEMCHANGINGW:
+      if (nh->iItem != last && nh->pitem && (nh->pitem->mask & HDI_WIDTH)) {
+        int fixed = 0;
+        for (int i = 0; i < n; ++i)
+          if (i != last && i != nh->iItem) fixed += GetColumnWidth(i);
+        const int maxW = GetAvailableWidth() - fixed - GetMinLastColumnWidth();
+        if (nh->pitem->cxy > maxW) {
+          *pResult = TRUE;  // refuse this change
+          return TRUE;
+        }
+      }
+      break;
+
+      // After another column changes, resize the last one to fill the rest
+    case HDN_ITEMCHANGEDA:
+    case HDN_ITEMCHANGEDW:
+      if (nh->iItem != last && nh->pitem && (nh->pitem->mask & HDI_WIDTH)) {
+        const BOOL r = CListCtrl::OnNotify(wParam, lParam, pResult);
+        FitLastColumn();
+        return r;
+      }
+      break;
+    }
+  }
+  return CListCtrl::OnNotify(wParam, lParam, pResult);
+}
+void CYReportCtrl::OnNcPaint() {
+  Default();  // scrollbars and the standard frame
+
+  const COLORREF BORDER = RGB(130, 135, 140);
+  CWindowDC dc(this);
+  CRect rc;
+  GetWindowRect(&rc);
+  rc.OffsetRect(-rc.left, -rc.top);
+
+  // Outer 1 px frame
+  dc.Draw3dRect(rc, BORDER, BORDER);
+
+  // A sunken (client edge) border is 2 px wide; cover the inner ring too
+  if (GetExStyle() & WS_EX_CLIENTEDGE) {
+    rc.DeflateRect(1, 1);
+    dc.Draw3dRect(rc, BORDER, BORDER);
+  }
+}
+
+LRESULT CYReportCtrl::DrawHeader(LPNMCUSTOMDRAW cd) {
+  const COLORREF HDR_BG = RGB(214, 228, 245);
+  const COLORREF HDR_PRESSED = RGB(190, 211, 238);
+  const COLORREF HDR_TEXT = RGB(20, 40, 70);
+  const COLORREF HDR_SEP = RGB(170, 192, 222);
+  const COLORREF HDR_BORDER = RGB(0, 103, 192);   // Windows blue
+
+  CHeaderCtrl* pHdr = CListCtrl::GetHeaderCtrl();
+  CDC* pDC = CDC::FromHandle(cd->hdc);
+
+  switch (cd->dwDrawStage) {
+  case CDDS_PREPAINT:
+    return CDRF_NOTIFYITEMDRAW | CDRF_NOTIFYPOSTPAINT;
+
+  case CDDS_ITEMPREPAINT: {
+    if (!m_headerFont.GetSafeHandle()) {
+      CFont* pBase = pHdr->GetFont() ? pHdr->GetFont() : GetFont();
+      LOGFONT lf;
+      pBase->GetLogFont(&lf);
+      lf.lfWeight = FW_SEMIBOLD;
+      m_headerFont.CreateFontIndirect(&lf);
+    }
+
+    CRect rc(cd->rc);
+    pDC->FillSolidRect(rc, (cd->uItemState & CDIS_SELECTED) ? HDR_PRESSED : HDR_BG);
+    // Separator on the right, except after the last column
+    if (pHdr->OrderToIndex(pHdr->GetItemCount() - 1) != (int)cd->dwItemSpec) {
+      pDC->FillSolidRect(rc.right - 1, rc.top + 4, 1, rc.Height() - 8, HDR_SEP);
+    }
+    TCHAR text[256] = { 0 };
+    HDITEM hi = {};
+    hi.mask = HDI_TEXT | HDI_FORMAT;
+    hi.pszText = text;
+    hi.cchTextMax = _countof(text);
+    pHdr->GetItem((int)cd->dwItemSpec, &hi);
+
+    UINT fmt = DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX;
+    if (hi.fmt & HDF_CENTER) fmt |= DT_CENTER;
+    else if (hi.fmt & HDF_RIGHT) fmt |= DT_RIGHT;
+    else fmt |= DT_LEFT;
+
+    CRect rcText = rc;
+    rcText.DeflateRect(6, 0, 6, 2);  // leave room for the bottom border
+    CFont* pOldFont = pDC->SelectObject(&m_headerFont);
+    pDC->SetBkMode(TRANSPARENT);
+    pDC->SetTextColor(HDR_TEXT);
+    pDC->DrawText(text, -1, rcText, fmt);
+    pDC->SelectObject(pOldFont);
+    return CDRF_SKIPDEFAULT;
+  }
+
+  case CDDS_POSTPAINT: {
+    CRect client;
+    pHdr->GetClientRect(&client);
+    int right = client.left;
+    const int n = pHdr->GetItemCount();
+    if (n > 0) {
+      CRect last;
+      pHdr->GetItemRect(pHdr->OrderToIndex(n - 1), &last);
+      right = last.right;
+    }
+    if (right < client.right)
+      pDC->FillSolidRect(right, client.top, client.right - right, client.Height(), HDR_BG);
+    pDC->FillSolidRect(client.left, client.bottom - 2, client.Width(), 2, HDR_BORDER);
+    return CDRF_DODEFAULT;
+  }
+  }
+  return CDRF_DODEFAULT;
+}
+void CYReportCtrl::MeasureRowHeight() {
+  // Call after columns and image list are set, while the list is empty.
+  // Uses the CListCtrl base calls so no CItemData is allocated.
+  const int i = CListCtrl::InsertItem(0, _T(""));
+  CRect rc;
+  if (i >= 0) {
+    if (CListCtrl::GetItemRect(i, &rc, LVIR_BOUNDS)) m_nRowHeight = rc.Height();
+    CListCtrl::DeleteItem(i);
   }
 }
 
@@ -261,7 +535,7 @@ int CYReportCtrl::OnCreate(LPCREATESTRUCT lpCreateStruct) {
 
   DWORD dwStyle;
   dwStyle = SendMessage(LVM_GETEXTENDEDLISTVIEWSTYLE, 0, 0);
-  dwStyle |= LVS_EX_FLATSB | LVS_EX_GRIDLINES | LVS_EX_SUBITEMIMAGES;
+  dwStyle |= LVS_EX_FLATSB | LVS_EX_SUBITEMIMAGES;
   SendMessage(LVM_SETEXTENDEDLISTVIEWSTYLE, 0, dwStyle);
 
   // TODO: Add your specialized creation code here
