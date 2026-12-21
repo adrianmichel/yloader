@@ -73,6 +73,7 @@
 #define IDC_PREFHELP                    1011
 #define IDC_STATIC_NAME                 1015
 #define IDC_STATIC_BUILD_DATE           1016
+#define IDC_STATIC_COPYRIGHT            1180
 #define IDC_STATIC_CURRENT_VERSION      1016
 #define IDC_STATIC_NEW_VERSION          1017
 #define IDC_STATIC_DESCRIPTION          1018
@@ -220,7 +221,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        330
 #define _APS_NEXT_COMMAND_VALUE         32793
-#define _APS_NEXT_CONTROL_VALUE         1180
+#define _APS_NEXT_CONTROL_VALUE         1181
 #define _APS_NEXT_SYMED_VALUE           310
 #endif
 #endif

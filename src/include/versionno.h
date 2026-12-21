@@ -25,7 +25,9 @@ along with this program.If not, see <http://www.gnu.org/licenses/>.
 #define STRPRODUCTVER STR(PRODUCTVER)
 #define STRFILEVER STRPRODUCTVER
 #define WSTRPRODUCTVER _T(STRPRODUCTVER)
-#define STRCOPYRIGHT "Copyright © 2024 YLoader"
+#define COPYRIGHT_YEARS "2008-2027"
+#define STRCOPYRIGHT "Copyright © " COPYRIGHT_YEARS " YLoader.com"
+#define WSTRCOPYRIGHT L"Copyright \u00A9 " COPYRIGHT_YEARS " YLoader.com"
 #define STRPRODUCT_DESC "Historical Quotes Downloader"
 #define STRPRODUCT_VER _T(STRFILEVER)
 #define STRPRODUCT_NAME _T(STRCOMPANYNAME)

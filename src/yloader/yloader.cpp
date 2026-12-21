@@ -192,6 +192,7 @@ class CAboutDlg : public CDialogEx {
   CString m_name;
   virtual BOOL OnInitDialog();
   CString m_buildDate;
+  CString m_copyright;
 };
 
 CAboutDlg::CAboutDlg()
@@ -201,6 +202,7 @@ void CAboutDlg::DoDataExchange(CDataExchange* pDX) {
   CDialogEx::DoDataExchange(pDX);
   DDX_Text(pDX, IDC_STATIC_NAME, m_name);
   DDX_Text(pDX, IDC_STATIC_BUILD_DATE, m_buildDate);
+  DDX_Text(pDX, IDC_STATIC_COPYRIGHT, m_copyright);
 }
 
 BEGIN_MESSAGE_MAP(CAboutDlg, CDialogEx)
@@ -258,6 +260,7 @@ BOOL CAboutDlg::OnInitDialog() {
 
   m_name = getCaption(STRPRODUCT_NAME).c_str();
   m_buildDate = (L"Built: "s + VersionInfo::getCurrentBuildInfo()->to_simple_string() + L" UTC").c_str();
+  m_copyright = WSTRCOPYRIGHT;
 
   UpdateData(FALSE);
 
