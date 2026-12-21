@@ -83,6 +83,9 @@
     <ClInclude Include="DownloadListCtrl.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="SymbolsListCtrl.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="ReportCtrl.h">
       <Filter>Header Files</Filter>
     </ClInclude>

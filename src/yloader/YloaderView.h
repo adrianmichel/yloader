@@ -24,6 +24,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "DownloadListCtrl.h"
 #include "DropEdit.h"
 #include "HListBox.h"
+#include "SymbolsListCtrl.h"
 #include "YSettingsDialog.h"
 #include "downloader.h"
 #include "yloaderDoc.h"
@@ -133,7 +134,7 @@ class CYLoaderView : public CFormView, public Refreshable {
   afx_msg void OnContextMenu(CWnd* pWnd, CPoint point);
   DECLARE_MESSAGE_MAP()
  public:
-  CHListBox m_symbols;
+  CSymbolsList m_symbols;
   CButton m_symbolsFileButton;
   CIconButton m_editSymbolsList;
   CDropEdit m_symbolsListFileEdit;
@@ -700,21 +701,18 @@ class CYLoaderView : public CFormView, public Refreshable {
 
         assert(symbolsList.use_count() == 1);
 
-        m_symbols.ResetContent();
-        for (const auto& symbol : *symbolsList) {
-          m_symbols.InsertString(-1, symbol.c_str());
-        }
+        m_symbols.setSymbols(*symbolsList);
 
         m_mostRecentSymbolsFile = m_symbolsFileName;
         m_mostRecentSymbolsFileDateTime = getFileLastWriteTime(std::wstring((LPCTSTR)m_symbolsFileName));
       }
     }
     catch (const FileException&) {
-      m_symbols.ResetContent();
+      m_symbols.clear();
       clearCurrentFileInfo();
     }
     catch (...) {
-      m_symbols.ResetContent();
+      m_symbols.clear();
       clearCurrentFileInfo();
     }
   }

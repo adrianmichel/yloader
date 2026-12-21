@@ -265,6 +265,7 @@
     <ClInclude Include="DataValidationSettingsPage.h" />
     <ClInclude Include="downloader.h" />
     <ClInclude Include="DownloadListCtrl.h" />
+    <ClInclude Include="SymbolsListCtrl.h" />
     <ClInclude Include="DropEdit.h" />
     <ClInclude Include="EmptyDataPathPromptDlg.h" />
     <ClInclude Include="GeneralSettingsPage.h" />
