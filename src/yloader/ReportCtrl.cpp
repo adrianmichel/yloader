@@ -296,6 +296,90 @@ void CYReportCtrl::OnCustomDraw(NMHDR* pNMHDR, LRESULT* pResult) {
   }
 }
 
+// The header sends its notifications to its parent, which is this list
+BOOL CYReportCtrl::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult) {
+  NMHDR* nm = reinterpret_cast<NMHDR*>(lParam);
+  CHeaderCtrl* pHdr = CListCtrl::GetHeaderCtrl();
+  if (!pHdr || nm->hwndFrom != pHdr->m_hWnd)
+    return CListCtrl::OnNotify(wParam, lParam, pResult);
+
+  if (nm->code == NM_CUSTOMDRAW) {
+    *pResult = DrawHeader(reinterpret_cast<LPNMCUSTOMDRAW>(lParam));
+    return TRUE;
+  }
+
+  return CListCtrl::OnNotify(wParam, lParam, pResult);
+}
+
+LRESULT CYReportCtrl::DrawHeader(LPNMCUSTOMDRAW cd) {
+  const COLORREF HDR_BG = RGB(214, 228, 245);
+  const COLORREF HDR_PRESSED = RGB(190, 211, 238);
+  const COLORREF HDR_TEXT = RGB(20, 40, 70);
+  const COLORREF HDR_SEP = RGB(170, 192, 222);
+  const COLORREF HDR_BORDER = RGB(0, 103, 192);   // Windows blue
+
+  CHeaderCtrl* pHdr = CListCtrl::GetHeaderCtrl();
+  CDC* pDC = CDC::FromHandle(cd->hdc);
+
+  switch (cd->dwDrawStage) {
+  case CDDS_PREPAINT:
+    return CDRF_NOTIFYITEMDRAW | CDRF_NOTIFYPOSTPAINT;
+
+  case CDDS_ITEMPREPAINT: {
+    if (!m_headerFont.GetSafeHandle()) {
+      CFont* pBase = pHdr->GetFont() ? pHdr->GetFont() : GetFont();
+      LOGFONT lf;
+      pBase->GetLogFont(&lf);
+      lf.lfWeight = FW_SEMIBOLD;
+      m_headerFont.CreateFontIndirect(&lf);
+    }
+
+    CRect rc(cd->rc);
+    pDC->FillSolidRect(rc, (cd->uItemState & CDIS_SELECTED) ? HDR_PRESSED : HDR_BG);
+    // Separator on the right, except after the last column
+    if (pHdr->OrderToIndex(pHdr->GetItemCount() - 1) != (int)cd->dwItemSpec) {
+      pDC->FillSolidRect(rc.right - 1, rc.top + 4, 1, rc.Height() - 8, HDR_SEP);
+    }
+    TCHAR text[256] = { 0 };
+    HDITEM hi = {};
+    hi.mask = HDI_TEXT | HDI_FORMAT;
+    hi.pszText = text;
+    hi.cchTextMax = _countof(text);
+    pHdr->GetItem((int)cd->dwItemSpec, &hi);
+
+    UINT fmt = DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX;
+    if (hi.fmt & HDF_CENTER) fmt |= DT_CENTER;
+    else if (hi.fmt & HDF_RIGHT) fmt |= DT_RIGHT;
+    else fmt |= DT_LEFT;
+
+    CRect rcText = rc;
+    rcText.DeflateRect(6, 0, 6, 2);  // leave room for the bottom border
+    CFont* pOldFont = pDC->SelectObject(&m_headerFont);
+    pDC->SetBkMode(TRANSPARENT);
+    pDC->SetTextColor(HDR_TEXT);
+    pDC->DrawText(text, -1, rcText, fmt);
+    pDC->SelectObject(pOldFont);
+    return CDRF_SKIPDEFAULT;
+  }
+
+  case CDDS_POSTPAINT: {
+    CRect client;
+    pHdr->GetClientRect(&client);
+    int right = client.left;
+    const int n = pHdr->GetItemCount();
+    if (n > 0) {
+      CRect last;
+      pHdr->GetItemRect(pHdr->OrderToIndex(n - 1), &last);
+      right = last.right;
+    }
+    if (right < client.right)
+      pDC->FillSolidRect(right, client.top, client.right - right, client.Height(), HDR_BG);
+    pDC->FillSolidRect(client.left, client.bottom - 2, client.Width(), 2, HDR_BORDER);
+    return CDRF_DODEFAULT;
+  }
+  }
+  return CDRF_DODEFAULT;
+}
 void CYReportCtrl::MeasureRowHeight() {
   // Call after columns and image list are set, while the list is empty.
   // Uses the CListCtrl base calls so no CItemData is allocated.

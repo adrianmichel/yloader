@@ -74,8 +74,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 class CYReportCtrl : public CListCtrl {
 public:
   void MeasureRowHeight();
+protected:
+  virtual BOOL OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult);
+  LRESULT DrawHeader(LPNMCUSTOMDRAW cd);
 private:
   int m_nRowHeight = 0;
+  CFont m_headerFont;
 
  public:
   //////////////////////////////////////////////////////////////////////
