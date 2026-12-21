@@ -23,7 +23,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include "ColorStaticST.h"
 #include "DownloadListCtrl.h"
 #include "DropEdit.h"
-#include "HListBox.h"
 #include "SymbolsListCtrl.h"
 #include "YSettingsDialog.h"
 #include "downloader.h"
