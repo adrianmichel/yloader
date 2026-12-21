@@ -36,7 +36,7 @@ public:
   bool operator()(T c) const {
     // isspace<char> returns true if c is a white-space character (0x09-0x0D or
     // 0x20)
-    return ::isspace<T>(c) != 0;
+    return std::isspace(c, std::locale::classic());
   }
 };
 
