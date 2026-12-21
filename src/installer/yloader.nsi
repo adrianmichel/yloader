@@ -105,8 +105,8 @@ Section "Uninstall"
   Delete $INSTDIR\misc.dll
   Delete $INSTDIR\miscwin.dll
   Delete $INSTDIR\yahooplugin.ypi
-  Delete ${INDIR}\libz.dll
-  Delete ${INDIR}\libcurl.dll
+  Delete $INSTDIR\libz.dll
+  Delete $INSTDIR\libcurl.dll
   Delete $INSTDIR\license.txt
 
 
