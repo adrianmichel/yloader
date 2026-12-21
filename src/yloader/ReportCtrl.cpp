@@ -297,6 +297,41 @@ void CYReportCtrl::OnCustomDraw(NMHDR* pNMHDR, LRESULT* pResult) {
   }
 }
 
+void CYReportCtrl::EnableFitLastColumn() {
+  m_bFitLastColumn = true;
+  FitLastColumn();
+}
+
+// Client width, minus a vertical scrollbar if one isn't showing yet, so the
+// total stays the same before and after the list fills up
+int CYReportCtrl::GetAvailableWidth() const {
+  CRect rc;
+  GetClientRect(&rc);
+  int w = rc.Width();
+  if (!(GetStyle() & WS_VSCROLL))
+    w -= ::GetSystemMetricsForDpi(SM_CXVSCROLL, ::GetDpiForWindow(m_hWnd));
+  return w;
+}
+
+int CYReportCtrl::GetMinLastColumnWidth() const {
+  return ::MulDiv(60, ::GetDpiForWindow(m_hWnd), 96);
+}
+
+void CYReportCtrl::FitLastColumn() {
+  CHeaderCtrl* pHdr = CListCtrl::GetHeaderCtrl();
+  const int n = pHdr ? pHdr->GetItemCount() : 0;
+  if (n < 1 || m_bFitting) return;
+  const int last = pHdr->OrderToIndex(n - 1);
+
+  int others = 0;
+  for (int i = 0; i < n; ++i)
+    if (i != last) others += GetColumnWidth(i);
+
+  m_bFitting = true;
+  SetColumnWidth(last, max(GetAvailableWidth() - others, GetMinLastColumnWidth()));
+  m_bFitting = false;
+}
+
 // The header sends its notifications to its parent, which is this list
 BOOL CYReportCtrl::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult) {
   NMHDR* nm = reinterpret_cast<NMHDR*>(lParam);
@@ -309,6 +344,51 @@ BOOL CYReportCtrl::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult) {
     return TRUE;
   }
 
+  if (m_bFitLastColumn && !m_bFitting) {
+    NMHEADER* nh = reinterpret_cast<NMHEADER*>(lParam);
+    const int n = pHdr->GetItemCount();
+    const int last = n > 0 ? pHdr->OrderToIndex(n - 1) : -1;
+
+    switch (nm->code) {
+      // The last column only fills the leftover space: don't let the user
+      // drag or double-click its right edge
+    case HDN_BEGINTRACKA:
+    case HDN_BEGINTRACKW:
+    case HDN_DIVIDERDBLCLICKA:
+    case HDN_DIVIDERDBLCLICKW:
+      if (nh->iItem == last) {
+        *pResult = TRUE;
+        return TRUE;
+      }
+      break;
+
+      // Stop another column from growing so far that the last one would
+      // drop below its minimum width
+    case HDN_ITEMCHANGINGA:
+    case HDN_ITEMCHANGINGW:
+      if (nh->iItem != last && nh->pitem && (nh->pitem->mask & HDI_WIDTH)) {
+        int fixed = 0;
+        for (int i = 0; i < n; ++i)
+          if (i != last && i != nh->iItem) fixed += GetColumnWidth(i);
+        const int maxW = GetAvailableWidth() - fixed - GetMinLastColumnWidth();
+        if (nh->pitem->cxy > maxW) {
+          *pResult = TRUE;  // refuse this change
+          return TRUE;
+        }
+      }
+      break;
+
+      // After another column changes, resize the last one to fill the rest
+    case HDN_ITEMCHANGEDA:
+    case HDN_ITEMCHANGEDW:
+      if (nh->iItem != last && nh->pitem && (nh->pitem->mask & HDI_WIDTH)) {
+        const BOOL r = CListCtrl::OnNotify(wParam, lParam, pResult);
+        FitLastColumn();
+        return r;
+      }
+      break;
+    }
+  }
   return CListCtrl::OnNotify(wParam, lParam, pResult);
 }
 void CYReportCtrl::OnNcPaint() {

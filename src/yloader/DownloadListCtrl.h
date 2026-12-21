@@ -60,9 +60,16 @@ class CYahooEventList : public ::CYReportCtrl, public YahooEventSink {
 
     SetImageList(&m_imageList);
 
-    InsertColumn(0, L"", LVCFMT_LEFT, 22);
-    InsertColumn(1, L"Symbol", LVCFMT_LEFT, 50);
-    InsertColumn(2, L"Status", LVCFMT_LEFT, 410);
+    // Scale widths from 96-DPI values so they hold up at 125%/150%
+    const UINT dpi = ::GetDpiForWindow(m_hWnd);
+    auto px = [dpi](int w) { return ::MulDiv(w, dpi, 96); };
+
+    InsertColumn(0, L"", LVCFMT_LEFT, px(22));
+    InsertColumn(1, L"Symbol", LVCFMT_LEFT, px(80));
+    InsertColumn(2, L"Status", LVCFMT_LEFT, px(100));
+
+    // Status always takes the remaining width, also when columns are resized
+    EnableFitLastColumn();
 
     MeasureRowHeight();
   }
