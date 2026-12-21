@@ -72,6 +72,11 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 
 class CYReportCtrl : public CListCtrl {
+public:
+  void MeasureRowHeight();
+private:
+  int m_nRowHeight = 0;
+
  public:
   //////////////////////////////////////////////////////////////////////
   //		Constructor & Destructor
