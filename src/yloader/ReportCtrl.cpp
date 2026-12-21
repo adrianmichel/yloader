@@ -192,6 +192,7 @@ ON_WM_MBUTTONDBLCLK()
 ON_WM_RBUTTONDOWN()
 ON_WM_RBUTTONDBLCLK()
 ON_NOTIFY_REFLECT(NM_CUSTOMDRAW, OnCustomDraw)
+ON_WM_NCPAINT()
 //}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 
@@ -309,6 +310,24 @@ BOOL CYReportCtrl::OnNotify(WPARAM wParam, LPARAM lParam, LRESULT* pResult) {
   }
 
   return CListCtrl::OnNotify(wParam, lParam, pResult);
+}
+void CYReportCtrl::OnNcPaint() {
+  Default();  // scrollbars and the standard frame
+
+  const COLORREF BORDER = RGB(130, 135, 140);
+  CWindowDC dc(this);
+  CRect rc;
+  GetWindowRect(&rc);
+  rc.OffsetRect(-rc.left, -rc.top);
+
+  // Outer 1 px frame
+  dc.Draw3dRect(rc, BORDER, BORDER);
+
+  // A sunken (client edge) border is 2 px wide; cover the inner ring too
+  if (GetExStyle() & WS_EX_CLIENTEDGE) {
+    rc.DeflateRect(1, 1);
+    dc.Draw3dRect(rc, BORDER, BORDER);
+  }
 }
 
 LRESULT CYReportCtrl::DrawHeader(LPNMCUSTOMDRAW cd) {

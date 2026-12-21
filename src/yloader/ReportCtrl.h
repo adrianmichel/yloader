@@ -301,6 +301,7 @@ private:
   afx_msg void OnRButtonDown(UINT nFlags, CPoint point);
   afx_msg void OnRButtonDblClk(UINT nFlags, CPoint point);
   afx_msg void OnCustomDraw(NMHDR* pNMHDR, LRESULT* pResult);
+  afx_msg void OnNcPaint();
   //}}AFX_MSG
 
   DECLARE_MESSAGE_MAP()
