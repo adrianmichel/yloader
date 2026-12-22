@@ -202,6 +202,47 @@ namespace tests
       checkBar(*data->getBar(2), 49.5, 51, 49, 50, 10000);
     }
 
+    // a bar without prices is skipped, and reported as invalid
+    TEST_METHOD(BarWithMissingPricesIsSkipped) {
+      auto data = parse({
+        {.timestamp = JAN_2},
+        {.timestamp = JAN_3, .open = "null", .high = "null", .low = "null", .close = "null", .adjclose = "null", .volume = "null"},
+        {.timestamp = JAN_4}});
+
+      Assert::AreEqual(size_t(2), data->count());
+      checkDate(*data->getBar(0), L"2024/01/02");
+      checkDate(*data->getBar(1), L"2024/01/04");
+      Assert::AreEqual(size_t(1), data->invalidBars().size());
+    }
+
+    // any one of the prices is enough
+    TEST_METHOD(BarWithOneMissingPriceIsSkipped) {
+      const std::vector<YahooBar> bars = {
+        {.timestamp = JAN_2, .open = "null"},
+        {.timestamp = JAN_2, .high = "null"},
+        {.timestamp = JAN_2, .low = "null"},
+        {.timestamp = JAN_2, .close = "null"}};
+
+      for (const auto& bar : bars) {
+        Assert::IsTrue(parse({bar})->empty());
+      }
+    }
+
+    TEST_METHOD(BarWithMissingPricesIsSkippedWithoutValidation) {
+      auto data = parse({{.timestamp = JAN_2, .close = "null"}, {.timestamp = JAN_3}}, {.validatePrices = false});
+
+      Assert::AreEqual(size_t(1), data->count());
+      checkDate(*data->first(), L"2024/01/03");
+      Assert::IsFalse(data->hasInvalidBars());
+    }
+
+    // invalid data set to be handled as an error still stops the symbol
+    TEST_METHOD(MissingPricesAreAnErrorIfSetSo) {
+      Assert::ExpectException<InvalidBarException>([] {
+        parse({{.timestamp = JAN_2, .close = "null"}}, {.invalidDataHandling = 1});
+      });
+    }
+
     // in update mode, only the bars newer than the file are added to it
     TEST_METHOD(EraseUpToKeepsOnlyNewerBars) {
       auto data = parse({{.timestamp = JAN_2}, {.timestamp = JAN_3}, {.timestamp = JAN_4}});

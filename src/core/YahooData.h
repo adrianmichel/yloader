@@ -541,7 +541,8 @@ class PriceData : public BarVector {
       ss << std::put_time(&t, js::TIMESTAMP_FORMAT);
       wcscpy_s(bar.date, ss.str().c_str());
 
-      makeBar(bar);
+      const bool missingPrices = o.is_null() || h.is_null() || l.is_null() || c.is_null();
+      makeBar(bar, missingPrices);
     }
   }
 
@@ -581,7 +582,9 @@ class PriceData : public BarVector {
     }
   }
 
-  virtual void makeBar(const DatasourceBar& bar) {
+  // a bar with missing prices is validated, so it's reported as any other
+  // invalid bar, but it's not added to the data
+  virtual void makeBar(const DatasourceBar& bar, bool missingPrices = false) {
     BarPtr bp = std::make_shared< Bar >(bar, m_adjust, m_verify, m_volume0invalid, m_volumeMultiplier);
 
     // ignore bars with dates < than start date
@@ -607,6 +610,11 @@ class PriceData : public BarVector {
           assert(false);
           break;
       }
+    }
+
+    if (missingPrices) {
+      LOG(log_error, m_symbol, L": skipping bar with missing prices: ", bp->toString());
+      return;
     }
 
     if (size() == 0) m_ratio = bp->ratio();
