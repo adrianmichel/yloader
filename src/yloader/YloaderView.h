@@ -359,6 +359,8 @@ class CYLoaderView : public CFormView, public Refreshable {
 
   void setVolume0Handling(bool invalid) { m_volume0invalid = invalid; }
 
+  void setMissingPricesHandling(bool skip) { m_skipMissingPrices = skip; }
+
   void setPrependToDataFileName(const std::wstring& prepend) {
     m_prependToFileName = prepend;
   }

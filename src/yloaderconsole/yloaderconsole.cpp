@@ -232,7 +232,7 @@ int _tmain(int argc, _TCHAR* argv[]) {
         cmdLine->get< bool >(&CmdLine::createSubdirs, DEFAULT_CREATE_SUBDIRS),
         cmdLine->get< unsigned int >(&CmdLine::handlingInvalidData, DEFAULT_HANDLING_INVALID_DATA),
         cmdLine->get< bool >(&CmdLine::handlingVolume0, DEFAULT_VOLUME0_INVALID),
-        DEFAULT_SKIP_MISSING_PRICES,
+        cmdLine->get< bool >(&CmdLine::handlingMissingPrices, DEFAULT_SKIP_MISSING_PRICES),
         connections,
         DEFAULT_AUTO_SELECT_OUTPUT_PATH,
         L"",
