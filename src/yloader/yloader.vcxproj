@@ -200,9 +200,9 @@
     </ProjectReference>
     <CustomBuildStep>
       <Command>if not exist "$(InstallerDir)" mkdir $(InstallerDir)
-"$(NSISExe)" /DInDir=$(OutDir) /DOutDir=$(InstallerDir) /DPlatform=$(Platform) /DInstallerFile=$(InstallerFile)  $(SolutionDir)installer\yloader.nsi
+"$(NSISExe)" /DInDir=$(OutDir) /DOutDir=$(InstallerDir) /DPlatform=$(Platform) /DInstallerFile=$(InstallerFile) "/DVCRedistExe=$(VCRedistExe)" $(SolutionDir)installer\yloader.nsi
 "$(Fciv)" -both $(InstallerFile) &gt; $(InstallerDir)hashes_$(PlatformArchitecture).txt</Command>
-      <Inputs>$(SolutionDir)\installer\yloader.nsi</Inputs>
+      <Inputs>$(SolutionDir)\installer\yloader.nsi;$(VCRedistExe)</Inputs>
       <Outputs>$(InstallerDir)\y6_$(PlatformArchitecture)_setup.exe</Outputs>
     </CustomBuildStep>
     <PostBuildEvent>
@@ -245,9 +245,9 @@
     </ProjectReference>
     <CustomBuildStep>
       <Command>if not exist "$(InstallerDir)" mkdir $(InstallerDir)
-"$(NSISExe)" /DInDir=$(OutDir) /DOutDir=$(InstallerDir) /DPlatform=$(Platform) /DInstallerFile=$(InstallerFile)  $(SolutionDir)installer\yloader.nsi
+"$(NSISExe)" /DInDir=$(OutDir) /DOutDir=$(InstallerDir) /DPlatform=$(Platform) /DInstallerFile=$(InstallerFile) "/DVCRedistExe=$(VCRedistExe)" $(SolutionDir)installer\yloader.nsi
 "$(Fciv)" -both $(InstallerFile) &gt; $(InstallerDir)hashes_$(PlatformArchitecture).txt</Command>
-      <Inputs>$(SolutionDir)\installer\yloader.nsi</Inputs>
+      <Inputs>$(SolutionDir)\installer\yloader.nsi;$(VCRedistExe)</Inputs>
       <Outputs>$(InstallerDir)\y6_$(PlatformArchitecture)_setup.exe</Outputs>
     </CustomBuildStep>
     <PostBuildEvent>

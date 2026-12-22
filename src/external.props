@@ -7,6 +7,18 @@
     <InstallerDir>$(SolutionDir)bin\installer\</InstallerDir>
     <InstallerFile>$(InstallerDir)y6_$(PlatformArchitecture)_setup.exe</InstallerFile>
     <NSISExe>$(ExternalDir)\nsis\makensis.exe</NSISExe>
+    <!--
+      Microsoft's Visual C++ redistributable, which the installer carries. It
+      has to be at least as recent as the newest build tools used for any of
+      the binaries. vcpkg builds libcurl and libz with the newest Visual
+      Studio, so take it from the Visual Studio running the build and not from
+      the one that owns the platform toolset.
+    -->
+    <VCRedistVersionFile>$(VsInstallRoot)\VC\Auxiliary\Build\Microsoft.VCRedistVersion.default.txt</VCRedistVersionFile>
+    <VCRedistVersion Condition="Exists('$(VCRedistVersionFile)')">$([System.IO.File]::ReadAllText('$(VCRedistVersionFile)').Trim())</VCRedistVersion>
+    <VCRedistArch>x64</VCRedistArch>
+    <VCRedistArch Condition="'$(Platform)'=='Win32'">x86</VCRedistArch>
+    <VCRedistExe>$(VsInstallRoot)\VC\Redist\MSVC\$(VCRedistVersion)\vc_redist.$(VCRedistArch).exe</VCRedistExe>
   </PropertyGroup>
   <PropertyGroup />
   <ItemDefinitionGroup />
@@ -25,6 +37,9 @@
     </BuildMacro>
     <BuildMacro Include="NSISExe">
       <Value>$(NSISExe)</Value>
+    </BuildMacro>
+    <BuildMacro Include="VCRedistExe">
+      <Value>$(VCRedistExe)</Value>
     </BuildMacro>
   </ItemGroup>
 </Project>
