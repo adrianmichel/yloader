@@ -39,7 +39,7 @@ class YSettingsDialog : public CSettingsDialog {
       const std::wstring& fieldSeparator, bool sortBarsInAscendingOrder,
       bool autoStartDownloading, unsigned int symbolTimeout, bool logOnlyErrors,
       bool createSubdirs, int invalidDataHandling, bool volume0invalid,
-      bool hideNews, bool autoSelectOutputPath,
+      bool skipMissingPrices, bool hideNews, bool autoSelectOutputPath,
       const std::wstring& autoSelectOutputPathName, bool diagnosticLogging,
       const CharactersMapping& cm, double volumeMultiplier,
       const std::wstring& fileHeader, const std::wstring& dateSeparator,
@@ -90,6 +90,7 @@ class YSettingsDialog : public CSettingsDialog {
   bool logOnlyErrors() const { return m_ls->logOnlyErrors(); }
   bool createSubdirs() const { return m_dffs->createSubdirs(); }
   bool volume0invalid() const { return m_dvs->volume0invalid(); }
+  bool skipMissingPrices() const { return m_dvs->skipMissingPrices(); }
   int invalidDataHandling() const { return m_dvs->invalidDataHandling(); }
   //	bool hideNews() const { return m_hideNews != 0; }
   bool minimizeToTray() const { return m_gs->minimizeToTray(); }

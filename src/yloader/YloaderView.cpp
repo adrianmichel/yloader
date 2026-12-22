@@ -109,6 +109,7 @@ constexpr auto SYMBOL_TIMEOUT_PROP = L"SymbolTimeout";
 constexpr auto LOG_ONLY_ERRORS_PROP = L"LogOnlyErrors";
 constexpr auto CREATE_SUBDIR_PROP = L"CreateSubdirs";
 constexpr auto VOLUME_0_INVALID_PROP = L"Volume0Invalid";
+constexpr auto SKIP_MISSING_PRICES_PROP = L"SkipMissingPrices";
 constexpr auto INVALID_DATA_HANDLING = L"InvalidDataHandling";
 constexpr auto HIDE_NEWS_PROP = L"HideNews";
 constexpr auto AUTO_SELECT_OUTPUT_PATH_PROP = L"AutoSelectOutputPath";
@@ -174,6 +175,7 @@ void CYLoaderView::SaveParams(bool force, bool updateData) {
     WriteProfileInt(LOG_ONLY_ERRORS_PROP, m_logOnlyErrors);
     WriteProfileInt(CREATE_SUBDIR_PROP, m_createSubdirs);
     WriteProfileInt(VOLUME_0_INVALID_PROP, m_volume0invalid);
+    WriteProfileInt(SKIP_MISSING_PRICES_PROP, m_skipMissingPrices);
     WriteProfileInt(INVALID_DATA_HANDLING, m_invalidDataHandling);
     WriteProfileInt(HIDE_NEWS_PROP, m_hideNews);
     WriteProfileInt(AUTO_SELECT_OUTPUT_PATH_PROP, m_autoSelectOutputPath);
@@ -245,6 +247,7 @@ void CYLoaderView::LoadParams(const std::wstring& defSymbolsFileName, const std:
     m_logOnlyErrors = GetProfileBool(LOG_ONLY_ERRORS_PROP, DEFAULT_LOG_ONLY_ERRORS);
     m_createSubdirs = GetProfileBool(CREATE_SUBDIR_PROP, DEFAULT_CREATE_SUBDIRS);
     m_volume0invalid = GetProfileBool(VOLUME_0_INVALID_PROP, DEFAULT_VOLUME0_INVALID);
+    m_skipMissingPrices = GetProfileBool(SKIP_MISSING_PRICES_PROP, DEFAULT_SKIP_MISSING_PRICES);
     // 0 for warning, 1 for error
     m_invalidDataHandling = GetProfileInt(INVALID_DATA_HANDLING, DEFAULT_HANDLING_INVALID_DATA);
     m_hideNews = GetProfileBool(HIDE_NEWS_PROP);
@@ -319,6 +322,7 @@ void CYLoaderView::setDefaults() {
   m_logOnlyErrors = true;
   m_createSubdirs = false;
   m_volume0invalid = false;
+  m_skipMissingPrices = DEFAULT_SKIP_MISSING_PRICES;
   m_invalidDataHandling = 0;
   m_hideNews = false;
   m_autoSelectOutputPath = false;
@@ -647,7 +651,7 @@ void CYLoaderView::OnSettings() {
       m_appendToLog, m_padDate, m_dateFormat, m_fieldSeparator,
       m_mostRecentBarsLastBool != 0, m_autoStartDownloading != 0,
       m_symbolTimeout, m_logOnlyErrors, m_createSubdirs, m_invalidDataHandling,
-      m_volume0invalid, m_hideNews, m_autoSelectOutputPath,
+      m_volume0invalid, m_skipMissingPrices, m_hideNews, m_autoSelectOutputPath,
       m_autoSelectOutputPathName, m_diagnosticLogging, m_characterMapping,
       m_volumeMultiplier, m_fileHeader, m_dateSeparator, m_proxyServerAddress,
       m_proxyServerUserName, m_proxyServerPassword, m_httpRequestTimeout,
@@ -677,6 +681,7 @@ void CYLoaderView::OnSettings() {
     m_createSubdirs = dlg.createSubdirs();
     m_invalidDataHandling = dlg.invalidDataHandling();
     m_volume0invalid = dlg.volume0invalid();
+    m_skipMissingPrices = dlg.skipMissingPrices();
     m_autoSelectOutputPath = dlg.autoSelectOutputPath();
     m_autoSelectOutputPathName = dlg.autoSelectOutputPathName();
     m_diagnosticLogging = dlg.diagnosticLogging();

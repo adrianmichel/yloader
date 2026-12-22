@@ -28,7 +28,7 @@ YSettingsDialog::YSettingsDialog(
     bool sortBarsInAscendingOrder,
     /*bool enableExtraFeatures, */ bool autoStartDownloading,
     unsigned int symbolTimeout, bool logOnlyErrors, bool createSubdirs,
-    int invalidDataHandling, bool volume0invalid, bool hideNews,
+    int invalidDataHandling, bool volume0invalid, bool skipMissingPrices, bool hideNews,
     bool autoSelectOutputPath, const std::wstring& autoSelectOutputPathName,
     bool diagnosticLogging, const CharactersMapping& cm,
     double volumeMultiplier, const std::wstring& fileHeader,
@@ -56,7 +56,7 @@ YSettingsDialog::YSettingsDialog(
   m_ls->init(logFile, appendToLog, logOnlyErrors, diagnosticLogging);
   m_dfs->init(addSymbolsToColumn, columnNumber, padDate, dateFormat, fieldSeparator, volumeMultiplier, dateSeparator,
               enableRegexFormatting, unlockMatchRegex, matchRegex, formatString);
-  m_dvs->init(invalidDataHandling, volume0invalid);
+  m_dvs->init(invalidDataHandling, volume0invalid, skipMissingPrices);
   m_gs->init(autoStartDownloading, checkForUpdatesAtStartup, minimizeToTray, threads, proxyServerAddress, proxyServerUserName,
              proxyServerPassword, httpTimeout, openDataFileWithithApp, dontReloadOldDataInUpdateMode);
   m_dffs->init(prependToFileName, appendToFileName, fileNameExtension, createSubdirs, autoSelectOutputPath, autoSelectOutputPathName,

@@ -500,6 +500,8 @@ BEGIN
                     "Button",BS_AUTORADIOBUTTON,5,22,159,10
     GROUPBOX        "Handling of invalid data",IDC_STATIC_HANDLING_OF_INVALID_DATA_GROUP,0,0,238,36
     CONTROL         "&Volume 0 is invalid",IDC_CHECK_VOLUME_0_INVALID,"Button",BS_AUTOCHECKBOX | WS_GROUP | WS_TABSTOP,0,42,72,10
+    CONTROL         "&Skip bars with missing prices (otherwise missing prices are saved as 0)",IDC_CHECK_SKIP_MISSING_PRICES,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,0,56,260,10
 END
 
 IDD_PROPPAGE_DATA_FORMATTING_SETTINGS DIALOGEX 0, 0, 310, 231

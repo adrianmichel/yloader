@@ -16,4 +16,9 @@ These settings apply only if the option to Validate prices
 	considered invalid (if price validation is on). The action (warning or error) will still be 
 	determined based on the pervious setting. If unchecked, a bar with volume 0 
 	will be considered valid.</li>
+	<li>
+	<b>Skip bars with missing prices </b>- determines what happens when the data 
+	source sends no open, high, low or close for a bar. If checked, the bar is not 
+	saved. If unchecked, the missing prices are saved as 0. This setting applies 
+	even if price validation is off.</li>
 </ul>
