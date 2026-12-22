@@ -202,7 +202,7 @@
       <Command>if not exist "$(InstallerDir)" mkdir $(InstallerDir)
 "$(NSISExe)" /DInDir=$(OutDir) /DOutDir=$(InstallerDir) /DPlatform=$(Platform) /DInstallerFile=$(InstallerFile) "/DVCRedistExe=$(VCRedistExe)" $(SolutionDir)installer\yloader.nsi
 "$(Fciv)" -both $(InstallerFile) &gt; $(InstallerDir)hashes_$(PlatformArchitecture).txt</Command>
-      <Inputs>$(SolutionDir)\installer\yloader.nsi;$(VCRedistExe)</Inputs>
+      <Inputs>$(SolutionDir)\installer\yloader.nsi;$(SolutionDir)\installer\license.txt;$(VCRedistExe);$(OutDir)yloader.exe;$(OutDir)yloadercl.exe;$(OutDir)symbols.exe;$(OutDir)misc.dll;$(OutDir)miscwin.dll;$(OutDir)yahooplugin.ypi;$(OutDir)libz.dll;$(OutDir)libcurl.dll</Inputs>
       <Outputs>$(InstallerDir)\y6_$(PlatformArchitecture)_setup.exe</Outputs>
     </CustomBuildStep>
     <PostBuildEvent>
@@ -247,7 +247,7 @@
       <Command>if not exist "$(InstallerDir)" mkdir $(InstallerDir)
 "$(NSISExe)" /DInDir=$(OutDir) /DOutDir=$(InstallerDir) /DPlatform=$(Platform) /DInstallerFile=$(InstallerFile) "/DVCRedistExe=$(VCRedistExe)" $(SolutionDir)installer\yloader.nsi
 "$(Fciv)" -both $(InstallerFile) &gt; $(InstallerDir)hashes_$(PlatformArchitecture).txt</Command>
-      <Inputs>$(SolutionDir)\installer\yloader.nsi;$(VCRedistExe)</Inputs>
+      <Inputs>$(SolutionDir)\installer\yloader.nsi;$(SolutionDir)\installer\license.txt;$(VCRedistExe);$(OutDir)yloader.exe;$(OutDir)yloadercl.exe;$(OutDir)symbols.exe;$(OutDir)misc.dll;$(OutDir)miscwin.dll;$(OutDir)yahooplugin.ypi;$(OutDir)libz.dll;$(OutDir)libcurl.dll</Inputs>
       <Outputs>$(InstallerDir)\y6_$(PlatformArchitecture)_setup.exe</Outputs>
     </CustomBuildStep>
     <PostBuildEvent>
