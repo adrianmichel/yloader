@@ -311,6 +311,7 @@ void session() {
   setArg.f<std::wstring>(&CmdLine::dataFileHeader, &CYLoaderView::setDataFileHeader);
   setArg.f<unsigned int>(&CmdLine::handlingInvalidData, &CYLoaderView::setInvalidDataHandling);
   setArg.f<bool>(&CmdLine::handlingVolume0, &CYLoaderView::setVolume0Handling);
+  setArg.f<bool>(&CmdLine::handlingMissingPrices, &CYLoaderView::setMissingPricesHandling);
   setArg.f<std::wstring>(&CmdLine::prependToDataFileName, &CYLoaderView::setPrependToDataFileName);
   setArg.f<std::wstring>(&CmdLine::appendToDataFileName, &CYLoaderView::setAppendToDataFileName);
   setArg.f<std::wstring>(&CmdLine::extension, &CYLoaderView::setExtension);

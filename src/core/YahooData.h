@@ -342,6 +342,7 @@ class PriceData : public BarVector {
   const std::wstring m_symbol;
   double m_ratio;
   bool m_volume0invalid;
+  bool m_skipMissingPrices;
   int m_invalidDataHandling;
   double m_volumeMultiplier;
   std::vector<InvalidBarException> m_invalidBars;
@@ -372,6 +373,7 @@ class PriceData : public BarVector {
         m_verify(dataParams.verify()),
         m_ratio(0),
         m_volume0invalid(dataParams.volume0invalid()),
+        m_skipMissingPrices(dataParams.skipMissingPrices()),
         m_invalidDataHandling(dataParams.invalidDataHandling()),
         m_retries(retries),
         m_volumeMultiplier(dataParams.volumeMultiplier()),
@@ -519,8 +521,12 @@ class PriceData : public BarVector {
     }
     // construct bars by traversing all arrays at the same time
     for (auto [ts, o, l, h, c, v, ac] : std::views::zip(timestamps, open, low, high, close, vol, adjclose)) {
-      // ratio for adjusted values
-      double ratio = ac.is_null() ? 0 : (m_adjust ? (c > 0 ? (double)ac / (double)c : 1) : 1);
+      // ratio for adjusted values. If there is no usable adjusted close, keep
+      // the prices as they are
+      double ratio = 1;
+      if (m_adjust && !ac.is_null() && !c.is_null() && (double)ac > 0 && (double)c > 0) {
+        ratio = (double)ac / (double)c;
+      }
       DatasourceBar bar;
 
       // calculate adjusted values
@@ -537,7 +543,8 @@ class PriceData : public BarVector {
       ss << std::put_time(&t, js::TIMESTAMP_FORMAT);
       wcscpy_s(bar.date, ss.str().c_str());
 
-      makeBar(bar);
+      const bool missingPrices = o.is_null() || h.is_null() || l.is_null() || c.is_null();
+      makeBar(bar, missingPrices);
     }
   }
 
@@ -577,7 +584,9 @@ class PriceData : public BarVector {
     }
   }
 
-  virtual void makeBar(const DatasourceBar& bar) {
+  // the missing prices are 0 in the bar, so it's validated and reported as any
+  // other invalid bar. It's then left out or kept, depending on the settings
+  virtual void makeBar(const DatasourceBar& bar, bool missingPrices = false) {
     BarPtr bp = std::make_shared< Bar >(bar, m_adjust, m_verify, m_volume0invalid, m_volumeMultiplier);
 
     // ignore bars with dates < than start date
@@ -603,6 +612,11 @@ class PriceData : public BarVector {
           assert(false);
           break;
       }
+    }
+
+    if (missingPrices && m_skipMissingPrices) {
+      LOG(log_error, m_symbol, L": skipping bar with missing prices: ", bp->toString());
+      return;
     }
 
     if (size() == 0) m_ratio = bp->ratio();
@@ -754,12 +768,9 @@ class PriceData : public BarVector {
   size_t count() const { return __super::size(); }
   bool empty() const { return __super::empty(); }
 
-  void eraseFirst(size_t n) {
-    size_t size = min(n, __super::size());
-
-    if (!empty()) {
-      erase((m_ascending ? __super::begin() : __super::end() - size), (m_ascending ? __super::begin() + size : end()));
-    }
+  // erases all the bars up to and including the date
+  void eraseUpTo(const yloader::Date& date) {
+    std::erase_if(static_cast<BarVector&>(*this), [&date](const BarPtr& bar) { return bar->date() <= date; });
   }
 
   const BarPtr first() const {

@@ -2,6 +2,7 @@
 #include "CppUnitTest.h"
 
 #include <CmdLine.h>
+#include <defaults.h>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
@@ -83,6 +84,27 @@ namespace tests
 
 			test2(larg);
 			test2(sarg);
+		}
+
+		TEST_METHOD(MissingPricesHandlingTest) {
+			// not on the cl, so the default is used
+			CmdLine cl1(L"");
+			Assert::IsFalse(cl1.handlingMissingPrices().isSet());
+			Assert::IsFalse(cl1.get<bool>(&CmdLine::handlingMissingPrices, DEFAULT_SKIP_MISSING_PRICES));
+
+			// needs an argument
+			for (Opt f : { lopt, sopt }) {
+				Assert::ExpectException< CmdLineException >([f]() { CmdLine cl2(f(HANDLING_MISSING_PRICES)); });
+			}
+
+			for (Arg f : { larg, sarg }) {
+				CmdLine cl3(f(HANDLING_MISSING_PRICES, L"1"));
+				Assert::IsTrue(cl3.handlingMissingPrices());
+
+				CmdLine cl4(f(HANDLING_MISSING_PRICES, L"0"));
+				Assert::IsTrue(cl4.handlingMissingPrices().isSet());
+				Assert::IsFalse(cl4.handlingMissingPrices());
+			}
 		}
 	};
 }

@@ -183,6 +183,7 @@ class DataParams : public DataFormatSettings, public RegexDataFormatSettings {
   const bool m_update;
   const bool m_validatePrices;
   const bool m_volume0invalid;
+  const bool m_skipMissingPrices;
   const double m_volumeMultiplier;
   const std::wstring m_logFile;
   bool m_appendToLogFile;
@@ -203,7 +204,7 @@ class DataParams : public DataFormatSettings, public RegexDataFormatSettings {
       unsigned int symbolColNumber, const std::wstring& prependToFileName,
       const std::wstring& appendToFileName, bool padDate,
       unsigned int symbolTimeout, bool createSubdirs, int invalidDataHandling,
-      bool volume0invalid, unsigned int threads, bool autoSelectOutputPath,
+      bool volume0invalid, bool skipMissingPrices, unsigned int threads, bool autoSelectOutputPath,
       const std::wstring& autoSelectOutputPathName, const CharactersMapping& cm,
       const std::wstring& fieldSeparator, double volumeMultiplier,
       const std::wstring& fileHeader, const std::wstring& dateSeparator,
@@ -228,6 +229,7 @@ class DataParams : public DataFormatSettings, public RegexDataFormatSettings {
         m_symbolTimeout(symbolTimeout),
         m_createSubdirs(createSubdirs),
         m_volume0invalid(volume0invalid),
+        m_skipMissingPrices(skipMissingPrices),
         m_invalidDataHandling(invalidDataHandling),
         m_threads(threads),
         m_autoSelectOutputPath(autoSelectOutputPath),
@@ -296,6 +298,9 @@ class DataParams : public DataFormatSettings, public RegexDataFormatSettings {
   unsigned int symbolTimeout() const { return m_symbolTimeout; }
   bool createSubdirs() const { return m_createSubdirs; }
   bool volume0invalid() const { return m_volume0invalid; }
+  // true to leave out the bars with missing prices, false to save the missing
+  // prices as 0
+  bool skipMissingPrices() const { return m_skipMissingPrices; }
   int invalidDataHandling() const { return m_invalidDataHandling; }
   unsigned int threads() const { return m_threads; }
   bool autoSelectOutputPath() const { return m_autoSelectOutputPath; }
@@ -367,6 +372,7 @@ class DataParams : public DataFormatSettings, public RegexDataFormatSettings {
 
     o << L"Validate prices:" << DOUBLE_TAB << boolToString(m_validatePrices)<< std::endl;
     o << L"Volume 0 invalid:" << DOUBLE_TAB << boolToString(m_volume0invalid) << std::endl;
+    o << L"Skip missing prices:" << DOUBLE_TAB << boolToString(m_skipMissingPrices) << std::endl;
     o << L"Invalid data handling:" << DOUBLE_TAB << (m_invalidDataHandling == 0 ? L"as warning" : L"as error") << std::endl;
 
     o << L"Sort data:" << TRIPLE_TAB << (m_lastBarsLast ? L"ascending" : L"descending") << std::endl;

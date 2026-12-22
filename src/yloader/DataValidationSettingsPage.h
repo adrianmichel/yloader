@@ -26,12 +26,14 @@ class CDataValidationSettings : public CDialog, public Okable {
   CDataValidationSettings(CWnd* pParent = NULL);  // standard constructor
   virtual ~CDataValidationSettings();
 
-  void init(int invalidDataHandling, bool volume0invalid) {
+  void init(int invalidDataHandling, bool volume0invalid, bool skipMissingPrices) {
     m_invalidDataHandling = invalidDataHandling;
     m_volume0invalid = volume0invalid;
+    m_skipMissingPrices = skipMissingPrices;
   }
 
   bool volume0invalid() const { return m_volume0invalid != 0; }
+  bool skipMissingPrices() const { return m_skipMissingPrices != 0; }
   int invalidDataHandling() const { return m_invalidDataHandling != 0; }
 
   // Dialog Data
@@ -58,6 +60,7 @@ class CDataValidationSettings : public CDialog, public Okable {
 
   int m_invalidDataHandling;
   BOOL m_volume0invalid;
+  BOOL m_skipMissingPrices;
 
  public:
   virtual BOOL OnInitDialog();

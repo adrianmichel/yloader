@@ -213,6 +213,7 @@ class CYLoaderView : public CFormView, public Refreshable {
   bool m_createSubdirs;
   int m_invalidDataHandling;
   bool m_volume0invalid;
+  bool m_skipMissingPrices;
   bool m_hideNews;
   bool m_autoSelectOutputPath;
   bool m_diagnosticLogging;
@@ -357,6 +358,8 @@ class CYLoaderView : public CFormView, public Refreshable {
   }
 
   void setVolume0Handling(bool invalid) { m_volume0invalid = invalid; }
+
+  void setMissingPricesHandling(bool skip) { m_skipMissingPrices = skip; }
 
   void setPrependToDataFileName(const std::wstring& prepend) {
     m_prependToFileName = prepend;
@@ -529,7 +532,7 @@ class CYLoaderView : public CFormView, public Refreshable {
         m_mostRecentBarsLastBool != 0, (DateFormat)m_dateFormat,
         m_addSymbolToColumn, m_columnNumber, m_prependToFileName,
         m_appendToFileName, m_padDate, m_symbolTimeout, m_createSubdirs,
-        m_invalidDataHandling, m_volume0invalid, m_threads, m_autoSelectOutputPath,
+        m_invalidDataHandling, m_volume0invalid, m_skipMissingPrices, m_threads, m_autoSelectOutputPath,
         m_autoSelectOutputPathName, m_characterMapping, m_fieldSeparator,
         m_volumeMultiplier, m_fileHeader, m_dateSeparator,
         std::wstring(getSaveFileAll()), std::wstring(getSymbolsFileName()),

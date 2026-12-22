@@ -41,6 +41,7 @@ void CDataValidationSettings::DoDataExchange(CDataExchange* pDX) {
 
   DDX_Radio(pDX, IDC_RADIO_INVALID_DATA_IS_WARNING, m_invalidDataHandling);
   DDX_Check(pDX, IDC_CHECK_VOLUME_0_INVALID, m_volume0invalid);
+  DDX_Check(pDX, IDC_CHECK_SKIP_MISSING_PRICES, m_skipMissingPrices);
 }
 
 BEGIN_MESSAGE_MAP(CDataValidationSettings, CDialog)
