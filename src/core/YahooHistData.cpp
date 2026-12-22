@@ -157,14 +157,15 @@ void YahooHistData::downloadSymbol(const std::wstring& symbol, const std::wstrin
         return;
       }
       else {
-        LOG(log_info, L"Erasing first ", lastBars->size(), L" bars");
-        std::wstring d1 = history->first()->date().to_simple_string();
-        std::wstring d2 = history->last()->date().to_simple_string();
-        // erase the first n bars, which were loaded just for test
-        history->eraseFirst(lastBars->size());
-        //			d1 =
-        //history->first()->date().to_simple_string(); 			d2 =
-        //history->last()->date().to_simple_string();
+        // erase the bars that are already in the file, which were loaded just
+        // for test. This goes by date and not by the number of bars, because
+        // the file and the new data may not have the same days
+        Date lastDate = lastBars->front()->date();
+        for (const auto& bar : *lastBars) {
+          if (bar->date() > lastDate) lastDate = bar->date();
+        }
+        LOG(log_info, L"Erasing bars up to ", lastDate.to_simple_string());
+        history->eraseUpTo(lastDate);
       }
     }
   }

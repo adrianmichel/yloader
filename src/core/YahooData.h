@@ -758,12 +758,9 @@ class PriceData : public BarVector {
   size_t count() const { return __super::size(); }
   bool empty() const { return __super::empty(); }
 
-  void eraseFirst(size_t n) {
-    size_t size = min(n, __super::size());
-
-    if (!empty()) {
-      erase((m_ascending ? __super::begin() : __super::end() - size), (m_ascending ? __super::begin() + size : end()));
-    }
+  // erases all the bars up to and including the date
+  void eraseUpTo(const yloader::Date& date) {
+    std::erase_if(static_cast<BarVector&>(*this), [&date](const BarPtr& bar) { return bar->date() <= date; });
   }
 
   const BarPtr first() const {

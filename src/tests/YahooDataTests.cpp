@@ -201,5 +201,20 @@ namespace tests
       checkBar(*data->getBar(1), 99, 102, 98, 100, 5000);
       checkBar(*data->getBar(2), 49.5, 51, 49, 50, 10000);
     }
+
+    // in update mode, only the bars newer than the file are added to it
+    TEST_METHOD(EraseUpToKeepsOnlyNewerBars) {
+      auto data = parse({{.timestamp = JAN_2}, {.timestamp = JAN_3}, {.timestamp = JAN_4}});
+
+      data->eraseUpTo(yloader::Date(2024, 1, 1));
+      Assert::AreEqual(size_t(3), data->count());
+
+      data->eraseUpTo(yloader::Date(2024, 1, 3));
+      Assert::AreEqual(size_t(1), data->count());
+      checkDate(*data->first(), L"2024/01/04");
+
+      data->eraseUpTo(yloader::Date(2024, 1, 4));
+      Assert::IsTrue(data->empty());
+    }
   };
 }
