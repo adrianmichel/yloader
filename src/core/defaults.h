@@ -28,6 +28,7 @@ constexpr auto DEFAULT_SAVE_FILE_ALL = L"";
 constexpr auto DEFAULT_DONT_RELOAD_DATA_IN_UPDATE_MODE = false;
 constexpr auto DEFAULT_HANDLING_INVALID_DATA = 0;
 constexpr auto DEFAULT_VOLUME0_INVALID = 0;
+constexpr auto DEFAULT_SKIP_MISSING_PRICES = false;
 constexpr auto DEFAULT_DATE_SEPARATOR = L"/";
 constexpr auto DEFAULT_APPEND_TO_LOG = false;
 constexpr auto DEFAULT_LOG_ONLY_ERRORS = true;

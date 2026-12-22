@@ -342,6 +342,7 @@ class PriceData : public BarVector {
   const std::wstring m_symbol;
   double m_ratio;
   bool m_volume0invalid;
+  bool m_skipMissingPrices;
   int m_invalidDataHandling;
   double m_volumeMultiplier;
   std::vector<InvalidBarException> m_invalidBars;
@@ -372,6 +373,7 @@ class PriceData : public BarVector {
         m_verify(dataParams.verify()),
         m_ratio(0),
         m_volume0invalid(dataParams.volume0invalid()),
+        m_skipMissingPrices(dataParams.skipMissingPrices()),
         m_invalidDataHandling(dataParams.invalidDataHandling()),
         m_retries(retries),
         m_volumeMultiplier(dataParams.volumeMultiplier()),
@@ -582,8 +584,8 @@ class PriceData : public BarVector {
     }
   }
 
-  // a bar with missing prices is validated, so it's reported as any other
-  // invalid bar, but it's not added to the data
+  // the missing prices are 0 in the bar, so it's validated and reported as any
+  // other invalid bar. It's then left out or kept, depending on the settings
   virtual void makeBar(const DatasourceBar& bar, bool missingPrices = false) {
     BarPtr bp = std::make_shared< Bar >(bar, m_adjust, m_verify, m_volume0invalid, m_volumeMultiplier);
 
@@ -612,7 +614,7 @@ class PriceData : public BarVector {
       }
     }
 
-    if (missingPrices) {
+    if (missingPrices && m_skipMissingPrices) {
       LOG(log_error, m_symbol, L": skipping bar with missing prices: ", bp->toString());
       return;
     }

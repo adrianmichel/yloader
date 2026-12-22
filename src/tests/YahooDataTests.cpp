@@ -96,12 +96,13 @@ namespace {
     bool validatePrices = true;
     // 0 - warning, 1 - error
     int invalidDataHandling = 0;
+    bool skipMissingPrices = DEFAULT_SKIP_MISSING_PRICES;
   };
 
   DataParams makeParams(const Settings& settings) {
     return DataParams(L"", false, false, L"", yahooPlugin(), L"", daily, settings.adjust, true, false,
       COleDateTime(), COleDateTime(), settings.validatePrices, true, yloader::iso, false, 0, L"", L"", true,
-      DEFAULT_SYMBOL_TIMEOUT, false, settings.invalidDataHandling, false, 1, false, L"", CharactersMapping(),
+      DEFAULT_SYMBOL_TIMEOUT, false, settings.invalidDataHandling, false, settings.skipMissingPrices, 1, false, L"", CharactersMapping(),
       DEFAULT_FIELD_SEPARATOR, DEFAULT_VOLUME_MULTIPLIER, L"", L"-", L"", L"", DEFAULT_EXTENSION, false, L"", false,
       true, DEFAULT_FIXED_DECIMALS_COUNT, DEFAULT_DECIMAL_SEPARATOR);
   }
@@ -202,12 +203,33 @@ namespace tests
       checkBar(*data->getBar(2), 49.5, 51, 49, 50, 10000);
     }
 
-    // a bar without prices is skipped, and reported as invalid
-    TEST_METHOD(BarWithMissingPricesIsSkipped) {
+    // by default, the missing prices are saved as 0, and reported as invalid
+    TEST_METHOD(MissingPricesAreZeroByDefault) {
       auto data = parse({
         {.timestamp = JAN_2},
         {.timestamp = JAN_3, .open = "null", .high = "null", .low = "null", .close = "null", .adjclose = "null", .volume = "null"},
         {.timestamp = JAN_4}});
+
+      Assert::AreEqual(size_t(3), data->count());
+      checkDate(*data->getBar(1), L"2024/01/03");
+      checkBar(*data->getBar(1), 0, 0, 0, 0, 0);
+      Assert::AreEqual(size_t(1), data->invalidBars().size());
+    }
+
+    // only the missing price is 0
+    TEST_METHOD(OneMissingPriceIsZeroByDefault) {
+      auto data = parse({{.timestamp = JAN_2, .open = "null"}});
+
+      Assert::AreEqual(size_t(1), data->count());
+      checkBar(*data->first(), 0, 102, 98, 100, 5000);
+    }
+
+    // if set to skip, a bar without prices is left out, and reported as invalid
+    TEST_METHOD(BarWithMissingPricesIsSkipped) {
+      auto data = parse({
+        {.timestamp = JAN_2},
+        {.timestamp = JAN_3, .open = "null", .high = "null", .low = "null", .close = "null", .adjclose = "null", .volume = "null"},
+        {.timestamp = JAN_4}}, {.skipMissingPrices = true});
 
       Assert::AreEqual(size_t(2), data->count());
       checkDate(*data->getBar(0), L"2024/01/02");
@@ -224,12 +246,12 @@ namespace tests
         {.timestamp = JAN_2, .close = "null"}};
 
       for (const auto& bar : bars) {
-        Assert::IsTrue(parse({bar})->empty());
+        Assert::IsTrue(parse({bar}, {.skipMissingPrices = true})->empty());
       }
     }
 
     TEST_METHOD(BarWithMissingPricesIsSkippedWithoutValidation) {
-      auto data = parse({{.timestamp = JAN_2, .close = "null"}, {.timestamp = JAN_3}}, {.validatePrices = false});
+      auto data = parse({{.timestamp = JAN_2, .close = "null"}, {.timestamp = JAN_3}}, {.validatePrices = false, .skipMissingPrices = true});
 
       Assert::AreEqual(size_t(1), data->count());
       checkDate(*data->first(), L"2024/01/03");
@@ -238,9 +260,11 @@ namespace tests
 
     // invalid data set to be handled as an error still stops the symbol
     TEST_METHOD(MissingPricesAreAnErrorIfSetSo) {
-      Assert::ExpectException<InvalidBarException>([] {
-        parse({{.timestamp = JAN_2, .close = "null"}}, {.invalidDataHandling = 1});
-      });
+      for (bool skip : {true, false}) {
+        Assert::ExpectException<InvalidBarException>([skip] {
+          parse({{.timestamp = JAN_2, .close = "null"}}, {.invalidDataHandling = 1, .skipMissingPrices = skip});
+        });
+      }
     }
 
     // in update mode, only the bars newer than the file are added to it
