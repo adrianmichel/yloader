@@ -519,8 +519,12 @@ class PriceData : public BarVector {
     }
     // construct bars by traversing all arrays at the same time
     for (auto [ts, o, l, h, c, v, ac] : std::views::zip(timestamps, open, low, high, close, vol, adjclose)) {
-      // ratio for adjusted values
-      double ratio = ac.is_null() ? 0 : (m_adjust ? (c > 0 ? (double)ac / (double)c : 1) : 1);
+      // ratio for adjusted values. If there is no usable adjusted close, keep
+      // the prices as they are
+      double ratio = 1;
+      if (m_adjust && !ac.is_null() && !c.is_null() && (double)ac > 0 && (double)c > 0) {
+        ratio = (double)ac / (double)c;
+      }
       DatasourceBar bar;
 
       // calculate adjusted values

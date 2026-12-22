@@ -167,5 +167,39 @@ namespace tests
       Assert::AreEqual(size_t(1), data->count());
       checkBar(*data->first(), 99, 102, 98, 100, 0);
     }
+
+    // issues #25 and #26: only the adjusted close is missing, so the prices
+    // and the volume must stay as they are
+    TEST_METHOD(MissingAdjustedCloseKeepsPrices) {
+      for (bool adjust : {true, false}) {
+        auto data = parse({{.timestamp = JAN_2, .adjclose = "null"}}, {.adjust = adjust});
+
+        Assert::AreEqual(size_t(1), data->count());
+        checkBar(*data->first(), 99, 102, 98, 100, 5000);
+        Assert::IsFalse(data->hasInvalidBars());
+      }
+    }
+
+    TEST_METHOD(ZeroAdjustedCloseKeepsPrices) {
+      for (bool adjust : {true, false}) {
+        auto data = parse({{.timestamp = JAN_2, .adjclose = "0"}}, {.adjust = adjust});
+
+        Assert::AreEqual(size_t(1), data->count());
+        checkBar(*data->first(), 99, 102, 98, 100, 5000);
+      }
+    }
+
+    // the other bars are still adjusted
+    TEST_METHOD(MissingAdjustedCloseDoesNotAffectOtherBars) {
+      auto data = parse({
+        {.timestamp = JAN_2, .adjclose = "50"},
+        {.timestamp = JAN_3, .adjclose = "null"},
+        {.timestamp = JAN_4, .adjclose = "50"}});
+
+      Assert::AreEqual(size_t(3), data->count());
+      checkBar(*data->getBar(0), 49.5, 51, 49, 50, 10000);
+      checkBar(*data->getBar(1), 99, 102, 98, 100, 5000);
+      checkBar(*data->getBar(2), 49.5, 51, 49, 50, 10000);
+    }
   };
 }
