@@ -37,6 +37,7 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <None Include="localproxy.ps1" />
     <None Include="packages.config" />
   </ItemGroup>
 </Project>
