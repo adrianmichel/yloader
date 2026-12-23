@@ -111,7 +111,9 @@ class YahooData : public yloader::ReqBuilder {
   }
 
   std::wstring rootURL() const { return L"query2.finance.yahoo.com"; }
-  std::wstring userAgent() const { return L"curl / 7.68.0"; }
+  // Don't use a curl name: Yahoo answers "curl/7.68.0" with error 429 (Too
+  // Many Requests) even for a single request (Dec 2026)
+  std::wstring userAgent() const { return L"YLoader"; }
 };
 
 std::string proxyServerAddress;
