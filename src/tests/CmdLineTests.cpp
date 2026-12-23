@@ -106,5 +106,23 @@ namespace tests
 				Assert::IsFalse(cl4.handlingMissingPrices());
 			}
 		}
+
+		// this one has no short name
+		TEST_METHOD(WaitWhenRefusedTest) {
+			// not on the cl, so the default is used
+			CmdLine cl1(L"");
+			Assert::IsFalse(cl1.waitWhenRefused().isSet());
+			Assert::IsFalse(cl1.get<bool>(&CmdLine::waitWhenRefused, DEFAULT_WAIT_WHEN_REFUSED));
+
+			// needs an argument
+			Assert::ExpectException< CmdLineException >([]() { CmdLine cl2(lopt(WAIT_WHEN_REFUSED)); });
+
+			CmdLine cl3(larg(WAIT_WHEN_REFUSED, L"1"));
+			Assert::IsTrue(cl3.waitWhenRefused());
+
+			CmdLine cl4(larg(WAIT_WHEN_REFUSED, L"0"));
+			Assert::IsTrue(cl4.waitWhenRefused().isSet());
+			Assert::IsFalse(cl4.waitWhenRefused());
+		}
 	};
 }

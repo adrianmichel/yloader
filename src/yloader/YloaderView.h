@@ -362,6 +362,8 @@ class CYLoaderView : public CFormView, public Refreshable {
 
   void setMissingPricesHandling(bool skip) { m_skipMissingPrices = skip; }
 
+  void setWaitWhenRefused(bool wait) { m_waitWhenRefused = wait; }
+
   void setPrependToDataFileName(const std::wstring& prepend) {
     m_prependToFileName = prepend;
   }

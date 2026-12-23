@@ -89,6 +89,7 @@ constexpr const wchar_t* APPEND_TO_LOG[] = { L"appendtolog", L"T", L"append new 
 constexpr const wchar_t* DO_NOT_CHECK_FOR_UPDATE[] = { L"donotcheckforupdate", L"Q", L"do not check for YLoader update at startup, by default will check if there is an update (only in console version)" };
 constexpr const wchar_t* HANDLING_VOLUME_0[] = { L"volume0handling", L"V", L"zero volume handling mode - 0 to treat as valid data, 1 to treat as invalid data" };
 constexpr const wchar_t* HANDLING_MISSING_PRICES[] = { L"missingpriceshandling", L"W", L"missing prices handling mode - 0 to save missing prices as 0, 1 to skip bars with missing prices" };
+constexpr const wchar_t* WAIT_WHEN_REFUSED[] = { L"waitwhenrefused", L"", L"handling of a data source that refuses requests - 0 to try again a few times quickly, 1 to wait longer before trying again, up to a few minutes" };
 constexpr const wchar_t* EXTENSION[] = { L"extension", L"X", L"data file extension" };
 constexpr const wchar_t* REGEX_MATCH[] = { L"matchregex", L"Y", L"match string for regex formatting" };
 constexpr const wchar_t* REGEX_FORMAT[] = { L"formatstring", L"Z", L"format string for regex formatting" };
@@ -157,6 +158,7 @@ class CmdLine {
   UIntSettable m_handlingInvalidData;
   BoolSettable m_handlingVolume0;
   BoolSettable m_handlingMissingPrices;
+  BoolSettable m_waitWhenRefused;
   BoolSettable m_noReloadOldData;
   StringSettable m_outputFile;
   BoolSettable m_padDateFields;
@@ -253,6 +255,7 @@ public:
   const UIntSettable& handlingInvalidData() const {return m_handlingInvalidData;}
   const BoolSettable& handlingVolume0() const { return m_handlingVolume0; }
   const BoolSettable& handlingMissingPrices() const { return m_handlingMissingPrices; }
+  const BoolSettable& waitWhenRefused() const { return m_waitWhenRefused; }
   const StringSettable& prependToDataFileName() const { return m_prependToDataFileName; }
   std::wstring prependToDataFileNameAsString() const {
     return m_prependToDataFileName.isSet() ? m_prependToDataFileName.getValue(): std::wstring();
