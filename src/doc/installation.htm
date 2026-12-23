@@ -7,21 +7,13 @@ Run
 setup.exe to install the application.</p>
 
 <p>
-YLoader needs the Microsoft Visual C++ runtime. The installer includes it, and
-installs it if your PC doesn't have it or has an older version, so you don't
-need to download anything else. This can take a minute, and in some cases
-Windows has to be restarted afterwards. Uninstalling YLoader doesn't remove the
-runtime, because other applications may be using it.</p>
+YLoader needs the Microsoft Visual C++ runtime. The installer includes the
+runtime files that YLoader uses and puts them in the YLoader folder, so you don't
+need to download or install anything else. They are only used by YLoader, and are
+removed when you uninstall it.</p>
 
 <p>
-If the runtime can't be installed, the installer shows a message. In that case,
-download and install it from Microsoft:
-<a target="_blank" href="https://aka.ms/vc14/vc_redist.x64.exe">64 bit</a> or
-<a target="_blank" href="https://aka.ms/vc14/vc_redist.x86.exe">32 bit</a>,
-matching the version of YLoader that you installed.</p>
-
-<p>
-Other than that, installing or running the software will not
+Installing or running the software will not
 make any changes to your system, except for a registry entry with the
 installation folder. The only file created at runtime is 
 yloader.ini
@@ -37,7 +29,8 @@ Files installed:</p>
     yloadercl.exe - the executable for the command line (console) version of 
 	YLoader</li>
 	<li>
-    various dlls required to run yloader.exe and yloadercl.exe.</li>
+    various dlls required to run yloader.exe and yloadercl.exe, including the
+	Microsoft Visual C++ runtime.</li>
 	<li>
     default data source plug-ins for Yahoo, Google, QuoteMedia</li>
 	<li>
