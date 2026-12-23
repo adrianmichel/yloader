@@ -168,7 +168,7 @@ bool Request::handleInternetException(const InternetException& e) {
           m_error = L"No data for symbol or date range";
           return false;
         case unknown_http_error:
-          m_error = e.message().c_str() + std::to_wstring( e.httpResponseCode());
+          m_error = e.message() + L" " + std::to_wstring(e.httpResponseCode());
           return false;
         case retry:
           return true;

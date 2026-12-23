@@ -204,6 +204,10 @@ YDSPLUGIN_API const TCHAR* getData(const TCHAR* symbol, const TCHAR* startDate,
   if (result == AttemptResult::canceled) {
     str = std::make_shared<std::wstring>(L"Request canceled");
   }
+  else if (result == AttemptResult::unauthorized || result == AttemptResult::too_many_requests) {
+    str = std::make_shared<std::wstring>(L"Yahoo is refusing requests (error "s +
+      (result == AttemptResult::unauthorized ? L"401" : L"429") + L"), try again later or use fewer connections");
+  }
 
   m_strings.add(str);
   return str.get()->c_str();
