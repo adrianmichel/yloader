@@ -3,6 +3,7 @@
 
 #include "stdafx.h"
 #include "yahooplugin.h"
+#include "downloadretries.h"
 
 yloader::StrPtrMap m_strings;
 
@@ -150,6 +151,24 @@ class YahooHTTPErrorHandler : public yloader::HTTPErrorHandler {
   }
 };
 
+DownloadRetries downloadRetries(std::chrono::milliseconds(500));
+
+AttemptResult attemptResult(const yloader::Request& request) {
+  if (request.canceled()) {
+    return AttemptResult::canceled;
+  }
+
+  switch (request.httpError()) {
+    case 401:
+      return AttemptResult::unauthorized;
+    case 404:
+      return AttemptResult::no_data;
+    case 429:
+      return AttemptResult::too_many_requests;
+    default:
+      return AttemptResult::other_error;
+  }
+}
 
 YDSPLUGIN_API const TCHAR* getData(const TCHAR* symbol, const TCHAR* startDate,
                                    const TCHAR* endDate, Period period,
@@ -161,31 +180,29 @@ YDSPLUGIN_API const TCHAR* getData(const TCHAR* symbol, const TCHAR* startDate,
     L", period", period, L", adjusted: ", adjusted);
   YahooData yd;
   YahooHTTPErrorHandler yheh;
-  LOG(log_info, L"Constructing request");
-  yloader::Request req(yd, yheh, symbol, yloader::DateRange(startDate, endDate),
-                       period, !testServer().empty());
 
   yloader::StringPtr str;
 
-  LOG(log_info, L"Running request");
-  if (!req.run()) {
-    LOG(log_error, L"error getting data: ", req.error());
-    if (retries > 0) {
-      Sleep(500);
-      LOG(log_error, L"retrying");
-      return getData(symbol, startDate, endDate, period, adjusted, error, --retries);
-    }
-    else {
-      LOG(log_error, L"too many retries, giving up");
-      str = std::make_shared<std::wstring>(req.error());
-      error = true;
-    }
-  }
-  else {
-    LOG(log_info, L"Request succeeded");
+  const AttemptResult result = downloadRetries.run([&] {
+    LOG(log_info, L"Running request");
+    yloader::Request req(yd, yheh, symbol, yloader::DateRange(startDate, endDate),
+                         period, !testServer().empty());
 
-    str = yloader::removeLines(*req.response(), 1, L"\n" );
-    error = false;
+    if (req.run()) {
+      LOG(log_info, L"Request succeeded");
+      str = yloader::removeLines(*req.response(), 1, L"\n" );
+      return AttemptResult::ok;
+    }
+
+    LOG(log_error, L"error getting data: ", req.error());
+    str = std::make_shared<std::wstring>(req.error());
+    return attemptResult(req);
+  }, retries);
+
+  error = result != AttemptResult::ok;
+
+  if (result == AttemptResult::canceled) {
+    str = std::make_shared<std::wstring>(L"Request canceled");
   }
 
   m_strings.add(str);
@@ -202,7 +219,10 @@ YDSPLUGIN_API const TCHAR* getSupportedPeriods() {
   return m_strings.add(L"0 1 2" );
 }
 
-YDSPLUGIN_API void cancelData() { yloader::Request::cancel(); }
+YDSPLUGIN_API void cancelData() {
+  downloadRetries.cancel();
+  yloader::Request::cancel();
+}
 
 YDSPLUGIN_API void setProxyServerAddress(const TCHAR* address) {
   yloader::Request::setProxyServerAddress(address);

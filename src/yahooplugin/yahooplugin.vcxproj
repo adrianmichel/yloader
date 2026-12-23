@@ -211,6 +211,7 @@
     <ClCompile Include="yahooplugin.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="downloadretries.h" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="yahooplugin.h" />
   </ItemGroup>
