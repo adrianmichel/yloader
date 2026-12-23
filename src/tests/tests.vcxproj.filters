@@ -34,6 +34,7 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <None Include="fakeyahoo.ps1" />
     <None Include="packages.config" />
   </ItemGroup>
 </Project>

@@ -69,6 +69,18 @@ YDSPLUGIN_API const TCHAR* getFirstDate() {
   return m_strings.add(FIRST_YAHOO_DATE_STR);
 }
 
+// Debug builds can download from a test server on this computer instead of
+// Yahoo, see tests/fakeyahoo.ps1. Release builds always use Yahoo.
+std::wstring testServer() {
+#ifdef _DEBUG
+  wchar_t server[100] = {};
+  const DWORD length = GetEnvironmentVariable(L"YLOADER_TEST_SERVER", server, _countof(server));
+  return length < _countof(server) ? server : L"";
+#else
+  return L"";
+#endif
+}
+
 constexpr auto QUERY = L"/v8/finance/chart/%1%?period1=%2%&period2=%3%&interval=%4%&events=history&includeAdjustedClose=true";
 
 class YahooData : public yloader::ReqBuilder {
@@ -110,7 +122,10 @@ class YahooData : public yloader::ReqBuilder {
     return req;
   }
 
-  std::wstring rootURL() const { return L"query2.finance.yahoo.com"; }
+  std::wstring rootURL() const {
+    const std::wstring server = testServer();
+    return server.empty() ? L"query2.finance.yahoo.com" : server;
+  }
   // Don't use a curl name: Yahoo answers "curl/7.68.0" with error 429 (Too
   // Many Requests) even for a single request (Dec 2026)
   std::wstring userAgent() const { return L"YLoader"; }
@@ -148,7 +163,7 @@ YDSPLUGIN_API const TCHAR* getData(const TCHAR* symbol, const TCHAR* startDate,
   YahooHTTPErrorHandler yheh;
   LOG(log_info, L"Constructing request");
   yloader::Request req(yd, yheh, symbol, yloader::DateRange(startDate, endDate),
-                       period, false);
+                       period, !testServer().empty());
 
   yloader::StringPtr str;
 
