@@ -36,7 +36,7 @@ YSettingsDialog::YSettingsDialog(
     const std::wstring& proxyServerUserName,
     const std::wstring& proxyServerPassword, unsigned int httpTimeout,
     const std::wstring& openDataFileWithithApp,
-    bool dontReloadOldDataInUpdateMode, bool minimizeToTray,
+    bool dontReloadOldDataInUpdateMode, bool waitWhenRefused, bool minimizeToTray,
     bool showInitialMB, bool enableRegexFormatting, bool unlockMatchRegex,
     const std::wstring& matchRegex, const std::wstring& formatString,
     const std::wstring& errorSymbolsFile, bool appendToErrorSymbolsFile,
@@ -58,7 +58,7 @@ YSettingsDialog::YSettingsDialog(
               enableRegexFormatting, unlockMatchRegex, matchRegex, formatString);
   m_dvs->init(invalidDataHandling, volume0invalid, skipMissingPrices);
   m_gs->init(autoStartDownloading, checkForUpdatesAtStartup, minimizeToTray, threads, proxyServerAddress, proxyServerUserName,
-             proxyServerPassword, httpTimeout, openDataFileWithithApp, dontReloadOldDataInUpdateMode);
+             proxyServerPassword, httpTimeout, openDataFileWithithApp, dontReloadOldDataInUpdateMode, waitWhenRefused);
   m_dffs->init(prependToFileName, appendToFileName, fileNameExtension, createSubdirs, autoSelectOutputPath, autoSelectOutputPathName,
                cm, fileHeader, sortBarsInAscendingOrder);
   m_slls->init(errorSymbolsFile, appendToErrorSymbolsFile, ignoreErrorSymbolsList, ignoreSymbolsList);

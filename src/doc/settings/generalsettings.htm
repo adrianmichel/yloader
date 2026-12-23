@@ -18,6 +18,15 @@
     <b>HTTP Request timeout - </b>the delay in seconds after which a request 
 	that hasn't completed is abandoned, or 0 for no timeout (wait indefinitely).</li>
 	<li>
+    <b>Wait longer and try again when the data source refuses requests - </b>
+	a data source can refuse requests for a while, for example if it gets too 
+	many of them. If checked, after a &quot;too many requests&quot; answer (error 429) all 
+	the connections pause, for 15 seconds at first, then for 30, 60 and 120 
+	seconds if the requests are still refused. After error 401 only that symbol 
+	waits, for 5 and then 20 seconds. Nothing seems to happen during a pause, 
+	but Cancel works. If unchecked, YLoader tries again 4 times, every half a 
+	second. Using fewer simultaneous connections can also help.</li>
+	<li>
     <b>Proxy Server</b><ul>
 	<li><b>IP address/name and port number - </b>the IP address or name that 
 	identifies the proxy server on the network, and the TCP port number on which 

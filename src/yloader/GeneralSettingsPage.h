@@ -32,7 +32,7 @@ class CGeneralSettings : public CPropertyPage, public Okable {
             const std::wstring& proxyServerUserName,
             const std::wstring& proxyServerPassword, unsigned int httpTimeout,
             const std::wstring& openDataFileWithithApp,
-            bool dontReloadOldDataInUpdateMode) {
+            bool dontReloadOldDataInUpdateMode, bool waitWhenRefused) {
     m_autoStartDownloading = autoStartDownloading;
     m_checkForUpdatesAtStartupValue = checkForUpdatesAtStartup;
     m_threadsValue = threads;
@@ -43,6 +43,7 @@ class CGeneralSettings : public CPropertyPage, public Okable {
     m_httpRequestTimeout = httpTimeout;
     m_openDataFileWithAppStr = openDataFileWithithApp.c_str();
     m_dontReloadOldDataInUpdateModeBool = dontReloadOldDataInUpdateMode;
+    m_waitWhenRefused = waitWhenRefused;
   }
 
   void postInit() {
@@ -73,6 +74,8 @@ class CGeneralSettings : public CPropertyPage, public Okable {
   bool dontReloadOldDataInUpdateMode() const {
     return m_dontReloadOldDataInUpdateModeBool != 0;
   }
+
+  bool waitWhenRefused() const { return m_waitWhenRefused != 0; }
 
   // Dialog Data
   enum { IDD = IDD_PROPPAGE_GENERAL_SETTINGS };
@@ -121,6 +124,7 @@ class CGeneralSettings : public CPropertyPage, public Okable {
   CString m_openDataFileWithAppStr;
 
   BOOL m_dontReloadOldDataInUpdateModeBool;
+  BOOL m_waitWhenRefused;
 
  public:
   virtual BOOL OnInitDialog();

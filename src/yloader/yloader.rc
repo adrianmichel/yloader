@@ -486,6 +486,8 @@ BEGIN
     EDITTEXT        IDC_EDIT_OPEN_DATA_FILE_WITH,65,132,192,12,ES_AUTOHSCROLL
     CONTROL         "Do not reload old data in Update mode",IDC_CHECK_DONT_RELOAD_IN_UPDATE_MODE,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,0,152,139,10
+    CONTROL         "&Wait longer and try again when the data source refuses requests",IDC_CHECK_WAIT_WHEN_REFUSED,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,0,165,260,10
     PUSHBUTTON      "...",IDC_BUTTON_BROWSE_FOR_APP,261,132,18,12
     LTEXT           "Open data file with",IDC_STATIC,0,135,62,8
 END

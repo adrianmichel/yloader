@@ -64,6 +64,7 @@ void CGeneralSettings::DoDataExchange(CDataExchange* pDX) {
   DDX_Control(pDX, IDC_SPIN_TIMEOUT, m_timeoutSpin);
 
   DDX_Check(pDX, IDC_CHECK_DONT_RELOAD_IN_UPDATE_MODE, m_dontReloadOldDataInUpdateModeBool);
+  DDX_Check(pDX, IDC_CHECK_WAIT_WHEN_REFUSED, m_waitWhenRefused);
 }
 
 BEGIN_MESSAGE_MAP(CGeneralSettings, CPropertyPage)

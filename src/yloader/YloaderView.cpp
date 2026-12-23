@@ -126,6 +126,7 @@ constexpr auto PROXY_SERVER_ADDRESS_PROP = L"ProxyServerAddress";
 constexpr auto PROXY_SERVER_USER_NAME_PROP = L"ProxyServerUserName";
 constexpr auto PROXY_SERVER_PASSWORD_PROP = L"ProxyServerPassword";
 constexpr auto HTTP_REQUEST_TIMEOUT_PROP = L"HTTPRequestTimeout";
+constexpr auto WAIT_WHEN_REFUSED_PROP = L"WaitWhenRefused";
 constexpr auto OUTPUT_FILE_PROP = L"OutputFile";
 constexpr auto OPEN_DATA_FILE_WITH_APP_PROP = L"OpenDataFileWithithApp";
 constexpr auto DONT_RELOAD_OLD_DATA_IN_UPDATE_MODE_PROP = L"DontReloadOldDataInUpdateMode";
@@ -195,6 +196,7 @@ void CYLoaderView::SaveParams(bool force, bool updateData) {
     WriteProfileString(PROXY_SERVER_USER_NAME_PROP, m_proxyServerUserName);
     WriteProfileString(PROXY_SERVER_PASSWORD_PROP, m_proxyServerPassword);
     WriteProfileInt(HTTP_REQUEST_TIMEOUT_PROP, m_httpRequestTimeout);
+    WriteProfileInt(WAIT_WHEN_REFUSED_PROP, m_waitWhenRefused);
     WriteProfileString(OUTPUT_FILE_PROP, getSaveFileAll());
     WriteProfileString(OPEN_DATA_FILE_WITH_APP_PROP, yloader::escape(m_openDataFileWithApp));
     WriteProfileInt(DONT_RELOAD_OLD_DATA_IN_UPDATE_MODE_PROP, m_dontReloadOldDataInUpdateMode);
@@ -266,6 +268,7 @@ void CYLoaderView::LoadParams(const std::wstring& defSymbolsFileName, const std:
     m_proxyServerUserName = GetProfileString(PROXY_SERVER_USER_NAME_PROP);
     m_proxyServerPassword = GetProfileString(PROXY_SERVER_PASSWORD_PROP);
     m_httpRequestTimeout = GetProfileInt(HTTP_REQUEST_TIMEOUT_PROP, 60);
+    m_waitWhenRefused = GetProfileBool(WAIT_WHEN_REFUSED_PROP, DEFAULT_WAIT_WHEN_REFUSED);
     setSaveFileAll(GetProfileString(OUTPUT_FILE_PROP));
     m_openDataFileWithApp = yloader::unescape(GetProfileString(OPEN_DATA_FILE_WITH_APP_PROP));
     m_dontReloadOldDataInUpdateMode = GetProfileBool(DONT_RELOAD_OLD_DATA_IN_UPDATE_MODE_PROP, DEFAULT_DONT_RELOAD_DATA_IN_UPDATE_MODE);
@@ -339,6 +342,7 @@ void CYLoaderView::setDefaults() {
   m_proxyServerUserName = L"";
   m_proxyServerPassword = L"";
   m_httpRequestTimeout = 60;
+  m_waitWhenRefused = DEFAULT_WAIT_WHEN_REFUSED;
   m_openDataFileWithApp = L"";
   m_startMode = START_NORMAL;
   m_enableRegexFormatting = DEFAULT_ENABLE_REGEX_FORMATTING;
@@ -655,7 +659,7 @@ void CYLoaderView::OnSettings() {
       m_autoSelectOutputPathName, m_diagnosticLogging, m_characterMapping,
       m_volumeMultiplier, m_fileHeader, m_dateSeparator, m_proxyServerAddress,
       m_proxyServerUserName, m_proxyServerPassword, m_httpRequestTimeout,
-      m_openDataFileWithApp, m_dontReloadOldDataInUpdateMode, m_minimizeToTray,
+      m_openDataFileWithApp, m_dontReloadOldDataInUpdateMode, m_waitWhenRefused, m_minimizeToTray,
       showInitialMB, m_enableRegexFormatting, m_matchRegexUnlocked,
       m_matchRegex.str(), m_formatString, m_errorSymbolsList,
       m_appendToErrorSymbolsList, m_ignoreErrorSymbolsList, m_ignoreSymbolsList,
@@ -694,6 +698,7 @@ void CYLoaderView::OnSettings() {
     m_proxyServerUserName = dlg.proxyServerUserName();
     m_proxyServerPassword = dlg.proxyServerPassword();
     m_httpRequestTimeout = dlg.httpRequestTimeout();
+    m_waitWhenRefused = dlg.waitWhenRefused();
 #ifdef ENABLE_TRAY
     m_minimizeToTray = dlg.minimizeToTray();
 #endif
