@@ -63,6 +63,21 @@
   !insertmacro MUI_LANGUAGE "English"
 
 ;--------------------------------
+;Details shown in the properties of the installer file
+
+  ;The version is the one of yloader.exe
+  !getdllversion "${INDIR}\yloader.exe" YLOADER_VERSION_
+  !define YLOADER_VERSION "${YLOADER_VERSION_1}.${YLOADER_VERSION_2}.${YLOADER_VERSION_3}.${YLOADER_VERSION_4}"
+
+  VIProductVersion "${YLOADER_VERSION}"
+  VIAddVersionKey /LANG=${LANG_ENGLISH} "CompanyName" "Adrian Michel"
+  VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductName" "YLoader"
+  VIAddVersionKey /LANG=${LANG_ENGLISH} "FileDescription" "YLoader ${TYPE} bit setup"
+  VIAddVersionKey /LANG=${LANG_ENGLISH} "LegalCopyright" "Copyright (c) YLoader.com"
+  VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "${YLOADER_VERSION}"
+  VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductVersion" "${YLOADER_VERSION}"
+
+;--------------------------------
 ;Installer Sections
 
 Section "Dummy Section" SecDummy
