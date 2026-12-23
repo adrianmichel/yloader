@@ -41,6 +41,8 @@ CDownloading::CDownloading(const DataParams& dataParams,
 }
 
 void CDownloading::run(ThreadContext* p) {
+  m_dataParams.dataSourcePlugin()->setWaitWhenRefused(m_dataParams.waitWhenRefused());
+
   for (auto t : m_histDataVector) {
     t->start();
   }

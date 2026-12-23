@@ -234,6 +234,7 @@ int _tmain(int argc, _TCHAR* argv[]) {
         cmdLine->get< bool >(&CmdLine::handlingVolume0, DEFAULT_VOLUME0_INVALID),
         cmdLine->get< bool >(&CmdLine::handlingMissingPrices, DEFAULT_SKIP_MISSING_PRICES),
         connections,
+        DEFAULT_WAIT_WHEN_REFUSED,
         DEFAULT_AUTO_SELECT_OUTPUT_PATH,
         L"",
         cm,

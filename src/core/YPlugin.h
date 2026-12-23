@@ -29,6 +29,7 @@ using GetBoolProc = bool (*)();
 using VoidProc = void (*)();
 using SetStringProc = void (*)(const TCHAR*);
 using SetUIntProc = void (*)(unsigned int);
+using SetBoolProc = void (*)(bool);
 using ValidationProc = bool (*)(const TCHAR*);
 using ParseLineProc = bool (*)(const TCHAR*, bool adjusted, DatasourceBar* bar);
 
@@ -157,6 +158,7 @@ class YDataSourcePlugin : public YPlugin {
   SetStringProc m_setProxyServerUserName;
   SetStringProc m_setProxyServerPassword;
   SetUIntProc m_setHTTPRequestTimeout;
+  SetBoolProc m_setWaitWhenRefused = nullptr;  // optional
   GetIntProc m_retries;
   ParseLineProc m_parseLine;
 
@@ -185,6 +187,11 @@ class YDataSourcePlugin : public YPlugin {
   }
   void setHTTPRequestTimeout(unsigned int timeout) {
     (*m_setHTTPRequestTimeout)(timeout);
+  }
+  void setWaitWhenRefused(bool wait) const {
+    if (m_setWaitWhenRefused) {
+      (*m_setWaitWhenRefused)(wait);
+    }
   }
   bool ascendingSort() const { return (*m_ascendingSort)(); }
   bool retries() const { return (*m_retries)(); }

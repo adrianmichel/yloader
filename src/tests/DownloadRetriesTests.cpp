@@ -20,7 +20,9 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "pch.h"
 
+#include <barrier>
 #include <future>
+#include <thread>
 #include <vector>
 
 #include "../yahooplugin/downloadretries.h"
@@ -67,22 +69,22 @@ namespace tests
   public:
 
     TEST_METHOD(SuccessIsNotRetried) {
-      DownloadRetries retries(1ms);
+      DownloadRetries retries(1ms, {}, {});
       check(retries, {ok}, ok, 1);
     }
 
     TEST_METHOD(NoDataIsNotRetried) {
-      DownloadRetries retries(1ms);
+      DownloadRetries retries(1ms, {}, {});
       check(retries, {no_data}, no_data, 1);
     }
 
     TEST_METHOD(CanceledIsNotRetried) {
-      DownloadRetries retries(1ms);
+      DownloadRetries retries(1ms, {}, {});
       check(retries, {canceled}, canceled, 1);
     }
 
     TEST_METHOD(ErrorsAreRetried) {
-      DownloadRetries retries(1ms);
+      DownloadRetries retries(1ms, {}, {});
       for (AttemptResult error : {unauthorized, too_many_requests, other_error}) {
         check(retries, {error}, error, 1 + RETRIES);
         check(retries, {error, error, ok}, ok, 3);
@@ -90,7 +92,7 @@ namespace tests
     }
 
     TEST_METHOD(CancelEndsTheWait) {
-      DownloadRetries retries(1h);
+      DownloadRetries retries(1h, {}, {});
       std::promise<void> attempted;
       auto download = std::async(std::launch::async, [&] {
         return retries.run([&] { attempted.set_value(); return other_error; }, RETRIES);
@@ -104,9 +106,111 @@ namespace tests
 
     // canceling a session doesn't affect the next one
     TEST_METHOD(DownloadsWorkAfterCancel) {
-      DownloadRetries retries(1ms);
+      DownloadRetries retries(1ms, {}, {});
       retries.cancel();
       check(retries, {other_error, ok}, ok, 2);
+    }
+
+    // 429: one pause before each new attempt, longer each time
+    TEST_METHOD(TooManyRequestsWaitsLongerEachTime) {
+      DownloadRetries retries(1h, {50ms, 100ms}, {});
+      retries.setWaitWhenRefused(true);
+      const auto start = DownloadRetries::Clock::now();
+      check(retries, {too_many_requests, too_many_requests, ok}, ok, 3);
+      Assert::IsTrue(DownloadRetries::Clock::now() - start >= 150ms, L"too fast");
+    }
+
+    // after the longest pause, the next symbols don't wait anymore, until a
+    // request is answered
+    TEST_METHOD(TooManyRequestsGivesUp) {
+      DownloadRetries retries(1h, {1ms, 1ms}, {});
+      retries.setWaitWhenRefused(true);
+      check(retries, {too_many_requests}, too_many_requests, 3);
+      check(retries, {too_many_requests}, too_many_requests, 1);
+      check(retries, {no_data}, no_data, 1);
+      check(retries, {too_many_requests, ok}, ok, 2);
+    }
+
+    TEST_METHOD(NewSessionForgetsThePauses) {
+      DownloadRetries retries(1h, {1ms, 1ms}, {});
+      retries.setWaitWhenRefused(true);
+      check(retries, {too_many_requests}, too_many_requests, 3);
+      retries.setWaitWhenRefused(true);
+      check(retries, {too_many_requests}, too_many_requests, 3);
+    }
+
+    // a pause started by one connection holds the others too
+    TEST_METHOD(PauseIsShared) {
+      DownloadRetries retries(1h, {1h}, {});
+      retries.setWaitWhenRefused(true);
+      std::promise<void> refused;
+      auto download = std::async(std::launch::async, [&] {
+        return retries.run([&] { refused.set_value(); return too_many_requests; }, RETRIES);
+      });
+      refused.get_future().wait();
+      // time for the pause to start
+      std::this_thread::sleep_for(100ms);
+
+      Attempts other({ok});
+      auto otherDownload = std::async(std::launch::async, [&] {
+        return retries.run([&] { return other.next(); }, RETRIES);
+      });
+      Assert::IsTrue(std::future_status::timeout == otherDownload.wait_for(100ms), L"didn't wait");
+
+      retries.cancel();
+      Assert::IsTrue(canceled == otherDownload.get());
+      Assert::IsTrue(canceled == download.get());
+      Assert::AreEqual(size_t(0), other.count());
+    }
+
+    // several connections refused at the same time make a single pause, so the
+    // second pause is still available
+    TEST_METHOD(RequestsSentBeforeThePauseDontMakeItLonger) {
+      DownloadRetries retries(1h, {200ms, 1h}, {});
+      retries.setWaitWhenRefused(true);
+      std::barrier together(2);
+      auto run = [&] {
+        bool first = true;
+        return retries.run([&] {
+          if (first) {
+            first = false;
+            together.arrive_and_wait();
+            return too_many_requests;
+          }
+          return ok;
+        }, RETRIES);
+      };
+      auto download1 = std::async(std::launch::async, run);
+      auto download2 = std::async(std::launch::async, run);
+      const bool ready1 = download1.wait_for(10s) == std::future_status::ready;
+      const bool ready2 = download2.wait_for(10s) == std::future_status::ready;
+      retries.cancel();
+      Assert::IsTrue(ready1 && ready2, L"waited for the second pause");
+      Assert::IsTrue(ok == download1.get());
+      Assert::IsTrue(ok == download2.get());
+    }
+
+    // 401: only a few longer waits
+    TEST_METHOD(UnauthorizedWaitsLongerEachTime) {
+      DownloadRetries retries(1h, {}, {50ms, 100ms});
+      retries.setWaitWhenRefused(true);
+      const auto start = DownloadRetries::Clock::now();
+      check(retries, {unauthorized}, unauthorized, 3);
+      Assert::IsTrue(DownloadRetries::Clock::now() - start >= 150ms, L"too fast");
+      check(retries, {unauthorized, ok}, ok, 2);
+    }
+
+    TEST_METHOD(OtherErrorsAreRetriedTheSameWhenWaiting) {
+      DownloadRetries retries(1ms, {1h}, {1h});
+      retries.setWaitWhenRefused(true);
+      check(retries, {other_error}, other_error, 1 + RETRIES);
+    }
+
+    // the longer waits are optional
+    TEST_METHOD(DoesntWaitByDefault) {
+      DownloadRetries retries(1ms, {1h}, {1h});
+      check(retries, {too_many_requests}, too_many_requests, 1 + RETRIES);
+      check(retries, {unauthorized}, unauthorized, 1 + RETRIES);
     }
   };
 }

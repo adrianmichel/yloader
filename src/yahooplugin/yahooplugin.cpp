@@ -151,7 +151,8 @@ class YahooHTTPErrorHandler : public yloader::HTTPErrorHandler {
   }
 };
 
-DownloadRetries downloadRetries(std::chrono::milliseconds(500));
+using namespace std::chrono_literals;
+DownloadRetries downloadRetries(500ms, {15s, 30s, 60s, 120s}, {5s, 20s});
 
 AttemptResult attemptResult(const yloader::Request& request) {
   if (request.canceled()) {
@@ -239,6 +240,10 @@ YDSPLUGIN_API void setProxyServerPassword(const TCHAR* password) {
 }
 YDSPLUGIN_API void setHTTPRequestTimeout(unsigned int timeout) {
   yloader::Request::setHTTPRequestTimeout(timeout);
+}
+
+YDSPLUGIN_API void setWaitWhenRefused(bool wait) {
+  downloadRetries.setWaitWhenRefused(wait);
 }
 
 YDSPLUGIN_API bool getAscendingSort() { return true; }

@@ -80,6 +80,9 @@ YDSPLUGIN_API void setProxyServerAddress(const TCHAR* address);
 YDSPLUGIN_API void setProxyServerUserName(const TCHAR* userName);
 YDSPLUGIN_API void setProxyServerPassword(const TCHAR* password);
 YDSPLUGIN_API void setHTTPRequestTimeout(unsigned int);
+// Optional, called before each session. If true, getData should wait and try
+// again when the server refuses requests, until cancelData is called.
+YDSPLUGIN_API void setWaitWhenRefused(bool wait);
 
 // this is usually the company name
 YDSPLUGIN_API const TCHAR* getSymbolLongName(const TCHAR* symbol);
