@@ -43,7 +43,7 @@ Applications used in the course of YLoader development:
 ## Building YLoader from sources
 Follow the steps below to successfully build YLoader binaries and optionally the installer(s). This process will generate quite a bit of data, so be sure to have enough available storage on the build drive. 
 
-Note that this build will generate binaries compatible with Windows 7 or later. **They will not run on Windows XP**.
+Note that this build will generate binaries compatible with Windows 10 or later. **Older versions of Windows are not supported**.
 
 1. Install Microsoft Visual Studio 2022 Community Edition and make sure to select C++ and all sub-options required to build Windows applications written in C++ using MFC. 
 4. Install the newest Git client.

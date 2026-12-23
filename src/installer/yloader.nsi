@@ -63,6 +63,21 @@
   !insertmacro MUI_LANGUAGE "English"
 
 ;--------------------------------
+;Details shown in the properties of the installer file
+
+  ;The version is the one of yloader.exe
+  !getdllversion "${INDIR}\yloader.exe" YLOADER_VERSION_
+  !define YLOADER_VERSION "${YLOADER_VERSION_1}.${YLOADER_VERSION_2}.${YLOADER_VERSION_3}.${YLOADER_VERSION_4}"
+
+  VIProductVersion "${YLOADER_VERSION}"
+  VIAddVersionKey /LANG=${LANG_ENGLISH} "CompanyName" "Adrian Michel"
+  VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductName" "YLoader"
+  VIAddVersionKey /LANG=${LANG_ENGLISH} "FileDescription" "YLoader ${TYPE} bit setup"
+  VIAddVersionKey /LANG=${LANG_ENGLISH} "LegalCopyright" "Copyright (c) YLoader.com"
+  VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "${YLOADER_VERSION}"
+  VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductVersion" "${YLOADER_VERSION}"
+
+;--------------------------------
 ;Installer Sections
 
 Section "Dummy Section" SecDummy
@@ -78,6 +93,14 @@ Section "Dummy Section" SecDummy
   File ${INDIR}\libz.dll
   File ${INDIR}\libcurl.dll
   File license.txt
+
+  ;Visual C++ runtime, kept in YLoader's own folder
+  File "${VCMfcDir}\mfc140u.dll"
+  File "${VCRuntimeDir}\msvcp140.dll"
+  File "${VCRuntimeDir}\vcruntime140.dll"
+  !if ${TYPE} == 64
+	File "${VCRuntimeDir}\vcruntime140_1.dll"
+  !endif
 
   ;Store installation folder
   WriteRegStr HKCU ${KEY} "" $INSTDIR
@@ -108,6 +131,10 @@ Section "Uninstall"
   Delete $INSTDIR\libz.dll
   Delete $INSTDIR\libcurl.dll
   Delete $INSTDIR\license.txt
+  Delete $INSTDIR\mfc140u.dll
+  Delete $INSTDIR\msvcp140.dll
+  Delete $INSTDIR\vcruntime140.dll
+  Delete $INSTDIR\vcruntime140_1.dll
 
 
   Delete "$INSTDIR\Uninstall.exe"
