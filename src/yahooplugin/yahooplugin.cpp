@@ -3,7 +3,6 @@
 
 #include "stdafx.h"
 #include "yahooplugin.h"
-#include "token.h"
 
 yloader::StrPtrMap m_strings;
 
@@ -70,8 +69,6 @@ YDSPLUGIN_API const TCHAR* getFirstDate() {
   return m_strings.add(FIRST_YAHOO_DATE_STR);
 }
 
-Token token;
-
 constexpr auto QUERY = L"/v8/finance/chart/%1%?period1=%2%&period2=%3%&interval=%4%&events=history&includeAdjustedClose=true";
 
 class YahooData : public yloader::ReqBuilder {
@@ -97,11 +94,6 @@ class YahooData : public yloader::ReqBuilder {
 
  public:
   virtual std::wstring buildRequest(const std::wstring& symbol, const yloader::DateRange& dateRange, Period period) const {
- /*   if (token.getCrumb(symbol).empty() || token.getCookie(symbol).empty()) {
-      token.update(symbol);
-    }
- */
-
     DateTime startDate = DateTime(dateRange.first.isNotADate() ? FIRST_YAHOO_DATE : dateRange.first);
     std::wstring sd = startDate.to_iso_string();
     DateTime endDate = DateTime(dateRange.second.isNotADate() ? yloader::LocalTimeSec().date() : dateRange.second);
@@ -120,11 +112,6 @@ class YahooData : public yloader::ReqBuilder {
 
   std::wstring rootURL() const { return L"query2.finance.yahoo.com"; }
   std::wstring userAgent() const { return L"curl / 7.68.0"; }
-
-  bool hasCookie() const override { return true; }
-  std::wstring cookie(const std::wstring& symbol) const override {
-    return yloader::s2ws(token.getCookie(symbol));
-  }
 };
 
 std::string proxyServerAddress;
@@ -168,8 +155,7 @@ YDSPLUGIN_API const TCHAR* getData(const TCHAR* symbol, const TCHAR* startDate,
     LOG(log_error, L"error getting data: ", req.error());
     if (retries > 0) {
       Sleep(500);
-      LOG(log_error, L"updating token and retrying");
-      token.update(symbol);
+      LOG(log_error, L"retrying");
       return getData(symbol, startDate, endDate, period, adjusted, error, --retries);
     }
     else {
