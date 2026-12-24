@@ -30,6 +30,9 @@
     <ClCompile Include="DownloadRetriesTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="ProxyTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="YahooDataTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -41,6 +44,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="fakeyahoo.ps1" />
+    <None Include="localproxy.ps1" />
     <None Include="packages.config" />
   </ItemGroup>
 </Project>

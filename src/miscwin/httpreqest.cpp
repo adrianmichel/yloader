@@ -240,13 +240,13 @@ std::shared_ptr<std::string> CurlHTTPRequest::get(const std::wstring& object, co
   handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_HEADERDATA, this), "curl_easy_setopt( CURLOPT_HEADERFUNCTION )");
 
   if (!proxyServerAddress.empty()) {
-    handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_PROXY, proxyServerAddress.c_str()), "curl_easy_setup( CURLOPT_PROXY )");
+    handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_PROXY, yloader::ws2s(proxyServerAddress).c_str()), "curl_easy_setup( CURLOPT_PROXY )");
 
     if (!proxyServerUserName.empty()) {
       handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_PROXYAUTH, CURLAUTH_BASIC), "curl_easy_setup( CURLOPT_PROXYAUTH )");
 
-      handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_PROXYUSERNAME, proxyServerUserName.c_str()), "curl_easy_setup( CURLOPT_PROXYUSERNAME )");
-      handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_PROXYPASSWORD, proxyServerPassword.c_str()), "curl_easy_setup( CURLOPT_PROXYPASSWORD )");
+      handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_PROXYUSERNAME, yloader::ws2s(proxyServerUserName).c_str()), "curl_easy_setup( CURLOPT_PROXYUSERNAME )");
+      handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_PROXYPASSWORD, yloader::ws2s(proxyServerPassword).c_str()), "curl_easy_setup( CURLOPT_PROXYPASSWORD )");
     }
   }
 
