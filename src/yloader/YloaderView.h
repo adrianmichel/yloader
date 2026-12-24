@@ -175,6 +175,7 @@ class CYLoaderView : public CFormView, public Refreshable {
   BOOL m_autoExit;
 
   bool m_closing;
+  bool m_askingToClose;
 
   std::shared_ptr<YahooSessionLog> m_log;
 
@@ -188,6 +189,10 @@ class CYLoaderView : public CFormView, public Refreshable {
   bool m_dialog;
 
   CColorStaticST m_sessionStatusCtrl;
+
+  // Returns false if there is a session in progress. In that case it asks if to
+  // exit, and if yes cancels the session, and the window closes at the end of it.
+  bool canClose();
 
   bool isRunning() { return m_downloading && m_downloading->isRunning(); }
 
@@ -691,7 +696,6 @@ class CYLoaderView : public CFormView, public Refreshable {
   COleDateTime m_endDate;
   CString m_totalConnectionsValue;
   afx_msg void OnDestroy();
-  afx_msg void OnClose();
   afx_msg int OnCreate(LPCREATESTRUCT lpCreateStruct);
   afx_msg void OnTimer(UINT_PTR nIDEvent);
   afx_msg LRESULT DoDownload(WPARAM, LPARAM);

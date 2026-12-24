@@ -41,7 +41,6 @@ BEGIN_MESSAGE_MAP(CYLoaderView, CFormView)
 ON_WM_CONTEXTMENU()
 ON_WM_RBUTTONUP()
 ON_WM_DESTROY()
-ON_WM_CLOSE()
 ON_WM_CREATE()
 ON_WM_TIMER()
 ON_BN_CLICKED(IDC_CHECK_PERIOD_ALL, &CYLoaderView::OnClickedCheckPeriodAll)
@@ -76,6 +75,7 @@ afx_msg LRESULT CYLoaderView::DoDownload(WPARAM, LPARAM) {
 CYLoaderView::CYLoaderView()
     : CFormView(IDD_DIALOG_YAHOO_HIST_DATA),
       m_closing(false),
+      m_askingToClose(false),
       m_dirty(false),
       frame(NULL),
       m_editSymbolsList(IDI_ICON_EDIT_SYMBOLS_LIST),
@@ -472,22 +472,36 @@ void DateCtrl::OnDtnDatetimechange(NMHDR* pNMHDR, LRESULT* pResult) {
 void CYLoaderView::OnDestroy() {
   SaveParams();
 
+  // this waits for the connections, which use the controls of this window
+  m_downloading.reset();
+
   CFormView::OnDestroy();
 }
 
-void CYLoaderView::OnClose() {
-  if (m_downloading && m_downloading->isRunning()) {
-    if (AfxMessageBox(L"A downloading session is in progress. Are you sure you want to exit?", MB_YESNO) == IDYES) {
-      if (m_downloading && m_downloading->isRunning()) {
-        m_downloading->cancel();
+bool CYLoaderView::canClose() {
+  if (!isSessionActive()) {
+    return true;
+  }
+
+  // may be called again while the message is showing
+  if (!m_closing && !m_askingToClose) {
+    m_askingToClose = true;
+    const bool close = AfxMessageBox(L"A downloading session is in progress. Are you sure you want to exit?", MB_YESNO) == IDYES;
+    m_askingToClose = false;
+
+    if (close) {
+      // the session may have ended while the message was showing
+      if (!isSessionActive()) {
+        return true;
       }
 
       m_closing = true;
+      m_downloading->cancel();
     }
   }
-  else {
-    CFormView::OnClose();
-  }
+
+  // if closing, OnTimer closes the window at the end of the session
+  return false;
 }
 
 int CYLoaderView::OnCreate(LPCREATESTRUCT lpCreateStruct) {

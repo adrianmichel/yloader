@@ -24,6 +24,9 @@
     <ClCompile Include="CmdLineTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="DownloadingTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="DownloadRetriesTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -46,6 +46,7 @@ ON_REGISTERED_MESSAGE(AFX_WM_CREATETOOLBAR, &CMainFrame::OnToolbarCreateNew)
 ON_COMMAND_RANGE(ID_VIEW_APPLOOK_WIN_2000, ID_VIEW_APPLOOK_WINDOWS_7, &CMainFrame::OnApplicationLook)
 ON_UPDATE_COMMAND_UI_RANGE(ID_VIEW_APPLOOK_WIN_2000, ID_VIEW_APPLOOK_WINDOWS_7, &CMainFrame::OnUpdateApplicationLook)
 ON_COMMAND(ID_SETTINGS, &CMainFrame::OnSettings)
+ON_WM_CLOSE()
 ON_WM_DESTROY()
 ON_COMMAND(ID_DOWNLOAD, &CMainFrame::OnDownload)
 ON_COMMAND(ID_CANCEL_DOWNLOAD, &CMainFrame::OnCancelDownload)
@@ -285,6 +286,13 @@ BOOL CMainFrame::LoadFrame(UINT nIDResource, DWORD dwDefaultStyle, CWnd* pParent
 }
 
 void CMainFrame::OnSettings() { getView()->OnSettings(); }
+
+void CMainFrame::OnClose() {
+  CYLoaderView* view = getView();
+  if (!view || view->canClose()) {
+    CFrameWndEx::OnClose();
+  }
+}
 
 void CMainFrame::OnDestroy() {
   DestroyIcon(m_hIcon);

@@ -40,6 +40,19 @@ CDownloading::CDownloading(const DataParams& dataParams,
   }
 }
 
+CDownloading::~CDownloading() {
+  if (isRunning()) {
+    cancel();
+  }
+
+  // The threads use this object until the very end, a little after isRunning()
+  // becomes false. This one starts the others, so it has to end first.
+  waitForThread();
+  for (auto t : m_histDataVector) {
+    t->waitForThread();
+  }
+}
+
 void CDownloading::run(ThreadContext* p) {
   m_dataParams.dataSourcePlugin()->setWaitWhenRefused(m_dataParams.waitWhenRefused());
 
@@ -48,6 +61,12 @@ void CDownloading::run(ThreadContext* p) {
   }
 
   while (isRunning() && isDownloading()) {
+    if (canceled()) {
+      // cancel() may have been called before all the threads were started
+      for (auto t : m_histDataVector) {
+        t->stopAsync();
+      }
+    }
     OnTimer(0);
     Sleep(10);
   }
