@@ -95,8 +95,6 @@ constexpr auto UNKNOWN_ERROR = L"Unknown error";
 
 void Updater::run(yloader::ThreadBase::ThreadContext* context) {
   try {
-    std::scoped_lock lock(m_mutex);
-
     m_handler.checkingForUpdate();
 
     CurlHTTPRequest request(m_updateHostName);
@@ -107,9 +105,15 @@ void Updater::run(yloader::ThreadBase::ThreadContext* context) {
 
     std::shared_ptr<std::string> r = request.get(object, jsonType);
 
-    m_updateInfo = std::make_shared< VersionInfo >(r);
+    std::shared_ptr<VersionInfo> updateInfo = std::make_shared< VersionInfo >(r);
 
-    if (m_updateInfo && *m_updateInfo > VersionInfo::CURRENT_VERSION_INFO) {
+    {
+      // not locked while calling the handler, which can ask for the version
+      std::scoped_lock lock(m_mutex);
+      m_updateInfo = updateInfo;
+    }
+
+    if (*updateInfo > VersionInfo::CURRENT_VERSION_INFO) {
       m_handler.updateAvailable();
     }
     else {
