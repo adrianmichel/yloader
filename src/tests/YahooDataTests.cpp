@@ -6,25 +6,7 @@
 
 #include "pch.h"
 
-// headers that yahoodata.h expects to be already included
-#include <afxwin.h>
-#include <afxdisp.h>
-#include <boost/algorithm/string.hpp>
-#include <nlohmann/json.hpp>
-#include <fstream>
-#include <misc.h>
-#include <strings.h>
-#include <datetime.h>
-#include <filesymbols.h>
-#include <log.h>
-#include <hinstance.h>
-#include <yloader.h>
-#include <exceptions.h>
-#include <ypluginhelper.h>
-#include <tokenizer.h>
-#include <miscwin.h>
-
-#include <yahoodata.h>
+#include "yahooplugintest.h"
 
 #include "CppUnitTest.h"
 
@@ -32,12 +14,6 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 namespace {
   constexpr double TOLERANCE = 0.0001;
-
-#ifdef _DEBUG
-  constexpr const wchar_t* YAHOO_PLUGIN_FILE = L"yahood.ypi";
-#else
-  constexpr const wchar_t* YAHOO_PLUGIN_FILE = L"yahooplugin.ypi";
-#endif
 
   // unix timestamps, 14:30 UTC
   constexpr const char* JAN_2 = "1704205800";
@@ -74,20 +50,6 @@ namespace {
       R"(,"volume":)" + array(&YahooBar::volume) +
       R"(}],"adjclose":[{"adjclose":)" + array(&YahooBar::adjclose) +
       R"(}]}}],"error":null}})");
-  }
-
-  // the plugin is built in the same folder as the tests dll
-  YDataSourcePluginPtr yahooPlugin() {
-    static const YDataSourcePluginPtr plugin = [] {
-      HMODULE module = 0;
-      GetModuleHandleEx(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-        reinterpret_cast<LPCTSTR>(&yahooPlugin), &module);
-      wchar_t path[MAX_PATH] = {};
-      GetModuleFileName(module, path, MAX_PATH);
-      const std::wstring dll(path);
-      return std::make_shared<YDataSourcePlugin>(dll.substr(0, dll.find_last_of(L'\\') + 1) + YAHOO_PLUGIN_FILE);
-    }();
-    return plugin;
   }
 
   // the settings that matter for parsing, everything else has default values

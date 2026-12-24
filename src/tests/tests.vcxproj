@@ -183,6 +183,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
+    <ClInclude Include="yahooplugintest.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\cmdline\cmdline.vcxproj">
