@@ -189,6 +189,27 @@ TEST_CLASS(DownloadingTests) {
     Assert::AreEqual(events, session.sink().started());
   }
 
+  TEST_METHOD(WritesTheErrorSymbolsFile) {
+    const std::wstring file = tempFolder() + L"yloader_test_errors.txt";
+    WriteFileSymbolsList symbols(file);
+    symbols.add(L"MSFT");
+    symbols.add(L"IBM");
+    Assert::IsTrue(symbols.write());
+
+    std::wstring first, second;
+    std::wifstream(file) >> first >> second;
+    DeleteFile(file.c_str());
+    Assert::AreEqual(L"ibm"s, first);
+    Assert::AreEqual(L"msft"s, second);
+  }
+
+  TEST_METHOD(ErrorSymbolsFileInAMissingFolderIsNotWritten) {
+    WriteFileSymbolsList symbols(tempFolder() + L"yloader_missing_folder\\errors.txt");
+    symbols.add(L"MSFT");
+    Assert::IsFalse(symbols.write());
+    Assert::IsFalse(symbols.write(true));
+  }
+
   TEST_METHOD(SessionGoesThroughAllTheSymbols) {
     Session session(4, 2);
     Assert::IsTrue(waitUntil([&] { return !session.isRunning(); }));
