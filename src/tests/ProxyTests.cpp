@@ -74,9 +74,34 @@ namespace {
       return 0;
     }
     catch (const InternetException& e) {
-      Assert::IsTrue(e.errorType() == InternetException::HTTP_RESPONSE_ERROR);
+      Assert::IsTrue(e.errorType() == InternetException::PROXY_ERROR);
       return e.httpResponseCode();
     }
+  }
+
+  // an https download that fails, returns the error
+  InternetException failedHttpsDownload(const std::wstring& proxyAddress, const std::wstring& password) {
+    CurlHTTPRequest request(L"server.test", false);
+    try {
+      request.get(L"/prices", L"", L"", proxyAddress, L"user", password, 5);
+    }
+    catch (const InternetException& e) {
+      return e;
+    }
+    Assert::Fail(L"no error");
+  }
+
+  // an address where nothing listens
+  std::wstring closedAddress() { return TestProxy().address(); }
+
+  // returns the error of a download with the Yahoo plugin that fails because of
+  // the proxy
+  std::wstring yahooPluginError() {
+    bool error = false;
+    YPluginString data(yahooPlugin()->getData(L"MSFT", yloader::DateRange(), daily, true, error), yahooPlugin().get());
+    Assert::IsTrue(error);
+    Assert::IsFalse(yahooPlugin()->isSymbolError());
+    return data.to_wstring();
   }
 
   // The settings of the plugin are shared by all the tests, so this clears them
@@ -139,6 +164,37 @@ namespace tests
       const std::string received = proxy.request();
       Assert::IsTrue(contains(received, "CONNECT server.test:443 HTTP/1.1\r\n"));
       Assert::IsTrue(contains(received, USER_AUTHORIZATION));
+    }
+
+    TEST_METHOD(HttpsIsRefusedWithAWrongPassword) {
+      TestProxy proxy(USER_AUTHORIZATION);
+      const InternetException error = failedHttpsDownload(proxy.address(), L"wrong");
+      Assert::IsTrue(error.errorType() == InternetException::PROXY_ERROR);
+      Assert::AreEqual(407u, error.httpResponseCode());
+    }
+
+    TEST_METHOD(ReportsAProxyThatIsNotRunning) {
+      const InternetException error = failedHttpsDownload(closedAddress(), L"secret");
+      Assert::IsTrue(error.errorType() == InternetException::PROXY_ERROR);
+      Assert::AreEqual(0u, error.httpResponseCode());
+    }
+
+    // the proxy works, but it can't connect to the server
+    TEST_METHOD(AServerThatIsNotRunningIsNotAProxyError) {
+      TestServer proxy([](const std::string&) { return TestServer::response("502 Bad Gateway"); });
+      Assert::IsFalse(failedHttpsDownload(proxy.address(), L"secret").errorType() == InternetException::PROXY_ERROR);
+    }
+
+    TEST_METHOD(YahooPluginStopsAfterAWrongPassword) {
+      TestProxy proxy(USER_AUTHORIZATION);
+      PluginSettings settings(proxy.address(), L"user", L"wrong");
+      Assert::AreEqual(L"The proxy server refused the user name or password (error 407), check them in the settings"s, yahooPluginError());
+      Assert::AreEqual(1, proxy.count());
+    }
+
+    TEST_METHOD(YahooPluginStopsIfTheProxyIsNotRunning) {
+      PluginSettings settings(closedAddress(), L"user", L"secret");
+      Assert::AreEqual(L"Can't connect to the proxy server, check its address in the settings"s, yahooPluginError());
     }
 
 // only the Debug plugin can use a test server

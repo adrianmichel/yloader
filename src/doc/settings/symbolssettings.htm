@@ -7,7 +7,7 @@ Mainly, these settings allow to filter out symbols found in an automatically gen
 
 <ul>
   <li>
-	<b>Error symbols file</b> - if this edit field is set to a valid file name that the current user can create and modify, YLoader will save all symbols that have caused errors during a downloading session, to that file. If this field is not set, the error symbols file is not created. If <b>Ignore symbols in error symbols file during download</b> is checked, the symbols that failed only because the data source refused the requests (error 401 or 429), or because the session was canceled, are not saved, because they would be skipped the next time, although nothing is wrong with them. They still show as errors in the log.<ul>
+	<b>Error symbols file</b> - if this edit field is set to a valid file name that the current user can create and modify, YLoader will save all symbols that have caused errors during a downloading session, to that file. If this field is not set, the error symbols file is not created. If <b>Ignore symbols in error symbols file during download</b> is checked, the symbols that failed only because the data source refused the requests (error 401 or 429), because of the proxy server, or because the session was canceled, are not saved, because they would be skipped the next time, although nothing is wrong with them. They still show as errors in the log.<ul>
   <li>
 	<b>Append to errors symbols file - </b>If checked and if the <b>Error symbols file</b> is set to a valid file name, it will append all symbols that have triggered errors during a downloading session, to that file. If unchecked, the content of that file will be reset after every downloading session.</li>
 	<li>

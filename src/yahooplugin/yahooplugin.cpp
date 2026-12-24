@@ -159,6 +159,10 @@ AttemptResult attemptResult(const yloader::Request& request) {
     return AttemptResult::canceled;
   }
 
+  if (request.proxyError()) {
+    return AttemptResult::proxy_error;
+  }
+
   switch (request.httpError()) {
     case 401:
       return AttemptResult::unauthorized;
@@ -168,6 +172,18 @@ AttemptResult attemptResult(const yloader::Request& request) {
       return AttemptResult::too_many_requests;
     default:
       return AttemptResult::other_error;
+  }
+}
+
+bool isAboutSymbol(AttemptResult result) {
+  switch (result) {
+    case AttemptResult::unauthorized:
+    case AttemptResult::too_many_requests:
+    case AttemptResult::proxy_error:
+    case AttemptResult::canceled:
+      return false;
+    default:
+      return true;
   }
 }
 
@@ -206,8 +222,7 @@ YDSPLUGIN_API const TCHAR* getData(const TCHAR* symbol, const TCHAR* startDate,
   }, retries);
 
   error = result != AttemptResult::ok;
-  symbolError = result != AttemptResult::unauthorized && result != AttemptResult::too_many_requests &&
-    result != AttemptResult::canceled;
+  symbolError = isAboutSymbol(result);
 
   if (result == AttemptResult::canceled) {
     str = std::make_shared<std::wstring>(L"Request canceled");

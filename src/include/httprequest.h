@@ -74,7 +74,8 @@ class InternetException {
     OPERATION_TIMEDOUT,
     HTTP_RESPONSE_ERROR,
     REQUEST_CANCELLED,
-    CURL_ERROR
+    CURL_ERROR,
+    PROXY_ERROR  // the response code is 407 if the proxy refused the user name or password, 0 if there was no connection to it
   };
 
  private:
@@ -96,6 +97,10 @@ class InternetException {
         return L"Request canceled";
       case CURL_ERROR:
         return L"Curl error: "s + m_additionalInfo + L" " + std::to_wstring( httpResponseCode() );
+      case PROXY_ERROR:
+        return httpResponseCode() == 407
+          ? L"The proxy server refused the user name or password (error 407), check them in the settings"
+          : L"Can't connect to the proxy server, check its address in the settings";
       default:
         return L"Unknown Internet error";
     }
@@ -218,6 +223,8 @@ class MISCWIN_API CurlHTTPRequest : public HTTPRequestBase {
   int progress();
 
   void setVerify();
+  // throws if a request failed because of the proxy
+  void checkProxy(unsigned int res, bool hasProxy);
 
  public:
   CurlHTTPRequest(const std::wstring& serverName, bool http = true, bool verifyPeer = false, bool verifyHost = false);
