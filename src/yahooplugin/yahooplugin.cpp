@@ -206,7 +206,8 @@ YDSPLUGIN_API const TCHAR* getData(const TCHAR* symbol, const TCHAR* startDate,
   }, retries);
 
   error = result != AttemptResult::ok;
-  symbolError = result != AttemptResult::unauthorized && result != AttemptResult::too_many_requests;
+  symbolError = result != AttemptResult::unauthorized && result != AttemptResult::too_many_requests &&
+    result != AttemptResult::canceled;
 
   if (result == AttemptResult::canceled) {
     str = std::make_shared<std::wstring>(L"Request canceled");

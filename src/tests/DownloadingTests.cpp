@@ -203,6 +203,15 @@ TEST_CLASS(DownloadingTests) {
     Assert::AreEqual(L"nodata"s, session.errorSymbols());
   }
 
+  TEST_METHOD(CanceledSymbolsAreNotErrorSymbols) {
+    YahooSession session({L"ERR401"}, true);
+    Assert::IsTrue(waitUntil([&] { return session.server().count() > 0; }));
+    // it's waiting to try again
+    session.cancel();
+    Assert::AreEqual(L""s, session.errorSymbols());
+    Assert::IsTrue(session.server().count() < 5, L"not canceled");
+  }
+
   TEST_METHOD(RefusedSymbolsAreErrorSymbolsIfNotIgnored) {
     YahooSession session({L"ERR401", L"ERR429", L"NODATA"}, false);
     Assert::AreEqual(L"err401 err429 nodata"s, session.errorSymbols());
