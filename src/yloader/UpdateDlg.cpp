@@ -25,11 +25,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 IMPLEMENT_DYNAMIC(CUpdateDlg, CDialogEx)
 
 CUpdateDlg::CUpdateDlg(const VersionInfo& newVersion, bool checkAtStartup,
-                       bool notifyOnlyIfNewerVersion, CWnd* pParent /*=NULL*/)
+                       bool includeBetas, bool skip, CWnd* pParent /*=NULL*/)
     : CDialogEx(IDD_DIALOG_UPDATE, pParent),
       m_checkAtStartup(checkAtStartup ? TRUE : FALSE),
-      m_notifyOnlyIfNewerVersion(notifyOnlyIfNewerVersion ? TRUE : FALSE),
-      m_newVersion(newVersion){}
+      m_includeBetas(includeBetas ? TRUE : FALSE),
+      m_skip(skip ? TRUE : FALSE),
+      m_newVersion(newVersion) {}
 
 CUpdateDlg::~CUpdateDlg() {}
 
@@ -37,10 +38,10 @@ void CUpdateDlg::DoDataExchange(CDataExchange* pDX) {
   CDialogEx::DoDataExchange(pDX);
   DDX_Control(pDX, IDC_RICHEDIT2_UPDATE_DESCRIPTION, m_description);
   DDX_Check(pDX, IDC_CHECK_STARTUP, m_checkAtStartup);
-  DDX_Check(pDX, IDC_CHECK_SHOW_FOR_NEW_VERSION, m_notifyOnlyIfNewerVersion);
+  DDX_Check(pDX, IDC_CHECK_INCLUDE_BETAS, m_includeBetas);
+  DDX_Check(pDX, IDC_CHECK_SKIP_VERSION, m_skip);
   DDX_Text(pDX, IDC_STATIC_CURRENT_VERSION_INFO, m_currentVersionInfo);
   DDX_Text(pDX, IDC_STATIC_NEW_VERSION_INFO, m_newVersionInfo);
-  DDX_Control(pDX, IDC_CHECK_SHOW_FOR_NEW_VERSION, m_showOnlyIfNewerVersionCtrl);
   DDX_Control(pDX, IDC_STATIC_CURRENT_VERSION, m_labelCurrentVersion);
   DDX_Control(pDX, IDC_STATIC_NEW_VERSION, m_labelNewVersion);
   DDX_Control(pDX, IDC_STATIC_DESCRIPTION, m_labelDescription);
@@ -48,15 +49,7 @@ void CUpdateDlg::DoDataExchange(CDataExchange* pDX) {
   DDX_Text(pDX, IDC_STATIC_BETA_NOTE, m_betaNote);
 }
 
-bool CUpdateDlg::getCheckAtStartup() const {
-  return this->m_checkAtStartup != FALSE;
-}
-bool CUpdateDlg::getNotifyOnlyIfNewerVersion() const {
-  return this->m_notifyOnlyIfNewerVersion != FALSE;
-}
-
 BEGIN_MESSAGE_MAP(CUpdateDlg, CDialogEx)
-ON_BN_CLICKED(IDC_CHECK_STARTUP, &CUpdateDlg::OnBnClickedCheckStartup)
 END_MESSAGE_MAP()
 
 BOOL CUpdateDlg::OnInitDialog() {
@@ -76,7 +69,6 @@ BOOL CUpdateDlg::OnInitDialog() {
 
   m_newVersionInfo = (m_newVersion.getName() +
       (m_newVersion.getReleaseDate() ? L", built on " + m_newVersion.getReleaseDate()->to_simple_string() : L"")).c_str();
-  m_showOnlyIfNewerVersionCtrl.EnableWindow(m_checkAtStartup);
 
   m_labelCurrentVersion.setBold();
   m_labelNewVersion.setBold();
@@ -87,9 +79,4 @@ BOOL CUpdateDlg::OnInitDialog() {
 
   return TRUE;  // return TRUE unless you set the focus to a control
                 // EXCEPTION: OCX Property Pages should return FALSE
-}
-
-void CUpdateDlg::OnBnClickedCheckStartup() {
-  UpdateData();
-  m_showOnlyIfNewerVersionCtrl.EnableWindow(m_checkAtStartup);
 }

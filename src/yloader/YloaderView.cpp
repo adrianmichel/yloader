@@ -138,7 +138,7 @@ constexpr auto APPEND_TO_ERRORS_SYMBOLS_LIST_PROP = L"AppendToErrorSymbolsList";
 constexpr auto IGNORE_SYMBOLS_LIST_PROP = L"IgnoreSymbolsList";
 constexpr auto IGNORE_ERRORS_SYMBOLS_LIST_PROP = L"IgnoreErrorSymbolsList";
 constexpr auto INCLUDE_BETAS_PROP = L"IncludeBetas";
-constexpr auto NOTIFY_ONLY_IF_NEWER_VERSION_PROP = L"NotifyOnlyIfNewerVersion";
+constexpr auto SKIPPED_VERSIONS_PROP = L"SkippedVersions";
 constexpr auto DECIMAL_SEPARATOR_PROP = L"DecimalSeparator";
 constexpr auto FIXED_DECIMALS_COUNT_PROP = L"FixedDecimalsCount";
 
@@ -210,10 +210,22 @@ void CYLoaderView::SaveParams(bool force, bool updateData) {
     WriteProfileInt(APPEND_TO_ERRORS_SYMBOLS_LIST_PROP, m_appendToErrorSymbolsList);
     WriteProfileString(IGNORE_SYMBOLS_LIST_PROP, m_ignoreSymbolsList);
     WriteProfileInt(IGNORE_ERRORS_SYMBOLS_LIST_PROP, m_ignoreErrorSymbolsList);
-    WriteProfileString(NOTIFY_ONLY_IF_NEWER_VERSION_PROP, m_notifyOnlyIfNewerVersion);
+    WriteProfileString(SKIPPED_VERSIONS_PROP, m_skippedVersions);
     WriteProfileString(DECIMAL_SEPARATOR_PROP, m_decimalSeparator);
     WriteProfileInt(FIXED_DECIMALS_COUNT_PROP, m_fixedDecimalsCount);
   }
+}
+
+// Only these settings, because SaveParams would also make the command line
+// options permanent
+void CYLoaderView::saveUpdateSettings(bool checkAtStartup, bool includeBetas, const SkippedVersions& skipped) {
+  m_checkForUpdatesAtStartup = checkAtStartup;
+  m_includeBetas = includeBetas;
+  m_skippedVersions = skipped.toString();
+
+  WriteProfileInt(CHECK_FOR_UPDATES_AT_STARTUP2_PROP, m_checkForUpdatesAtStartup);
+  WriteProfileInt(INCLUDE_BETAS_PROP, m_includeBetas);
+  WriteProfileString(SKIPPED_VERSIONS_PROP, m_skippedVersions);
 }
 
 void CYLoaderView::LoadParams(const std::wstring& defSymbolsFileName, const std::wstring& dataPath) {
@@ -283,7 +295,7 @@ void CYLoaderView::LoadParams(const std::wstring& defSymbolsFileName, const std:
     m_ignoreErrorSymbolsList = GetProfileInt(IGNORE_ERRORS_SYMBOLS_LIST_PROP, DEFAULT_IGNORE_ERROR_SYMBOLS_LIST);
     m_ignoreSymbolsList = GetProfileString(IGNORE_SYMBOLS_LIST_PROP, DEFAULT_IGNORE_SYMBOLS_LIST);
     //		_updateXTime = GetProfileString(XX, m_T( "" ));
-    m_notifyOnlyIfNewerVersion = GetProfileString(NOTIFY_ONLY_IF_NEWER_VERSION_PROP);
+    m_skippedVersions = GetProfileString(SKIPPED_VERSIONS_PROP);
 
     m_characterMapping.set(cmfrom, cmto);
 

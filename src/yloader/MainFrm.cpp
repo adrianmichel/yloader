@@ -336,17 +336,24 @@ constexpr auto UPDATE_ERROR = L"Update error: ";
 
 afx_msg LRESULT CMainFrame::OnYmUpdateChecked(WPARAM wParam, LPARAM lParam) {
   const auto versions = m_updater->getVersions();
-  const VersionInfo* newest = versions->newest(Version::CURRENT, getView()->includeBetas());
+  SkippedVersions skipped = getView()->skippedVersions();
+  const bool includeBetas = getView()->includeBetas();
+
+  // checking from the menu also shows a skipped version, so that it can be
+  // installed after all
+  const VersionInfo* newest = versions->newest(Version::CURRENT, includeBetas, m_autoUpdating ? skipped : SkippedVersions());
 
   if (newest) {
     m_wndStatusBar.SetPaneText(0, (L"New version available: "s + newest->getName()).c_str());
-    if (!m_autoUpdating || newest->getVersion() > getView()->getNotifyOnlyIfNewerVersion()) {
-      CUpdateDlg updateDlg(*newest, getView()->checkForUpdatesAtStartup(), getView()->getNotifyOnlyIfNewerVersion());
-      updateDlg.DoModal();
 
-      getView()->setNotifyOnlyIfNewerVersion(updateDlg.getNotifyOnlyIfNewerVersion() ? newest->getVersion() : Version());
-      getView()->setCheckForUpdatesAtStartup(updateDlg.getCheckAtStartup());
+    CUpdateDlg updateDlg(*newest, getView()->getCheckForUpdatesAtStartup(), includeBetas, skipped.contains(newest->getVersion()));
+    if (updateDlg.DoModal() == IDOK) {
+      skipped.set(newest->getVersion(), updateDlg.getSkip());
+      getView()->saveUpdateSettings(updateDlg.getCheckAtStartup(), updateDlg.getIncludeBetas(), skipped);
     }
+  }
+  else if (const VersionInfo* skippedVersion = versions->newest(Version::CURRENT, includeBetas)) {
+    m_wndStatusBar.SetPaneText(0, (L"Skipped version: "s + skippedVersion->getName()).c_str());
   }
   else {
     m_wndStatusBar.SetPaneText(0, LATEST_VERSION);

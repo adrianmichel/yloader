@@ -45,7 +45,8 @@ that YLoader can offer, in any order:
 
 Only "version" is required, and "beta" is false if it's missing. When the
 newest version is a beta, the newest final version must be in the list too, for
-those who don't want betas or skipped this one.
+those who don't want betas or skipped this one. Older ones should be left out,
+or somebody who skips the newest version is offered the one before it.
 
 A beta has no special number, so the version that follows it, final or not,
 needs a higher one: 6.2.0.1 and 6.2.0.2 for the betas, then 6.2.0.3 or 6.2.1,

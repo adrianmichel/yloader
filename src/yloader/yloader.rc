@@ -541,17 +541,19 @@ BEGIN
     GROUPBOX        "Regular expression formatting",IDC_STATIC_REGEX_FORMATTING_GROUP,0,104,282,68
 END
 
-IDD_DIALOG_UPDATE DIALOGEX 0, 0, 309, 184
+IDD_DIALOG_UPDATE DIALOGEX 0, 0, 309, 197
 STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "New YLoader Version Available!"
 FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
-    DEFPUSHBUTTON   "OK",IDOK,198,163,50,14
-    PUSHBUTTON      "Cancel",IDCANCEL,252,163,50,14
+    DEFPUSHBUTTON   "OK",IDOK,198,176,50,14
+    PUSHBUTTON      "Cancel",IDCANCEL,252,176,50,14
     CONTROL         "",IDC_RICHEDIT2_UPDATE_DESCRIPTION,"RichEdit20W",WS_VSCROLL | WS_TABSTOP | 0x884,7,48,295,83
-    CONTROL         "Check for updates at startup",IDC_CHECK_STARTUP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,154,109,10
-    CONTROL         "Show a notification for a newer update only",IDC_CHECK_SHOW_FOR_NEW_VERSION,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,167,156,10
+    CONTROL         "&Skip this version. YLoader will still tell you about other new versions.",IDC_CHECK_SKIP_VERSION,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,154,295,10
+    CONTROL         "Tell me about &beta versions",IDC_CHECK_INCLUDE_BETAS,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,167,185,10
+    CONTROL         "&Check for updates at startup",IDC_CHECK_STARTUP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,180,185,10
     LTEXT           "",IDC_STATIC_CURRENT_VERSION_INFO,87,7,183,8
     LTEXT           "",IDC_STATIC_NEW_VERSION_INFO,87,19,183,8
     LTEXT           "Current version: ",IDC_STATIC_CURRENT_VERSION,10,7,66,8
@@ -710,7 +712,7 @@ BEGIN
         LEFTMARGIN, 7
         RIGHTMARGIN, 302
         TOPMARGIN, 7
-        BOTTOMMARGIN, 177
+        BOTTOMMARGIN, 190
     END
 END
 #endif    // APSTUDIO_INVOKED
