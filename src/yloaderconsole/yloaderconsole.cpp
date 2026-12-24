@@ -113,15 +113,7 @@ class ConsoleStatistics : public Statistics {
 
 class ConsoleUpdaterHandler : public UpdaterHandler {
  private:
-  std::condition_variable condition;
-  std::mutex mutex;
   Updater m_updater;
-
- private:
-  void wait() {
-    std::unique_lock< std::mutex > lock(mutex);
-    condition.wait(lock);
-  }
 
  public:
   ConsoleUpdaterHandler(const StringSettable& alternateHost, const StringSettable& alternateUpdateDirectory)
@@ -136,24 +128,20 @@ class ConsoleUpdaterHandler : public UpdaterHandler {
     printLine(L"Your version: " + Version::CURRENT.toString() + L", released on " + VersionInfo().getReleaseDate()->to_simple_string());
     printLine(L"New version available: " + m_updater.getVersion().toString() + L", released on " + m_updater.getUpdateInfo()->getReleaseDate()->to_simple_string());
     printLine(L"Go to " + *m_updater.getUpdateInfo()->getDownloadUrl() + L" to download new version");
-
-    condition.notify_one();
   }
 
   virtual void noUpdateAvailable() {
     printLine(L"No new version available");
-    condition.notify_one();
   }
 
   virtual void updateError(const std::wstring& error) {
     printLine(L"Update error: " + error);
-    condition.notify_one();
   }
 
+  // returns when the check is over
   void start() {
     m_updater.start();
-
-    wait();
+    m_updater.waitForThread();
   }
 };
 
