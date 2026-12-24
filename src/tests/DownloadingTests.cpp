@@ -17,7 +17,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "pch.h"
 
-#include <atomic>
+#include "testserver.h"
 #include "yahooplugintest.h"
 #include <downloading.h>
 
@@ -29,8 +29,14 @@ namespace {
   constexpr DWORD EVENT_DURATION = 300;  // ms
   constexpr ULONGLONG TIMEOUT = 5000;    // ms
 
-  DataParams makeParams(unsigned int connections) {
-    return DataParams(L"", false, false, L"", yahooPlugin(), L"", daily, true, true, false,
+  std::wstring tempFolder() {
+    wchar_t path[MAX_PATH + 1] = {};
+    GetTempPath(_countof(path), path);
+    return path;
+  }
+
+  DataParams makeParams(unsigned int connections, bool ignoreErrorSymbols = false) {
+    return DataParams(L"", false, ignoreErrorSymbols, L"", yahooPlugin(), tempFolder(), daily, true, true, false,
       COleDateTime(), COleDateTime(), true, true, yloader::iso, false, 0, L"", L"", true,
       DEFAULT_SYMBOL_TIMEOUT, false, DEFAULT_HANDLING_INVALID_DATA, false, DEFAULT_SKIP_MISSING_PRICES, connections, DEFAULT_WAIT_WHEN_REFUSED, false, L"",
       CharactersMapping(), DEFAULT_FIELD_SEPARATOR, DEFAULT_VOLUME_MULTIPLIER, L"", L"-", L"", L"", DEFAULT_EXTENSION, false, L"",
@@ -94,6 +100,58 @@ namespace {
     }
     return true;
   }
+
+// only the Debug plugin can use a test server
+#ifdef _DEBUG
+  // Refuses the symbols ERR401 and ERR429, and has no data for the others
+  std::string refuse(const std::string& request) {
+    if (request.find("/ERR401?") != std::string::npos) {
+      return TestServer::response("401 Unauthorized");
+    }
+    if (request.find("/ERR429?") != std::string::npos) {
+      return TestServer::response("429 Too Many Requests");
+    }
+    return TestServer::response("404 Not Found");
+  }
+
+  // Downloads with the Yahoo plugin from a server in the test
+  class YahooSession {
+   private:
+    TestServer m_server;
+    SymbolsList m_errorSymbols;
+    std::shared_ptr<CDownloading> m_downloading;
+
+   public:
+    YahooSession(const StrList& symbolsList, bool ignoreErrorSymbols) : m_server(refuse) {
+      SetEnvironmentVariable(L"YLOADER_TEST_SERVER", m_server.address().c_str());
+
+      auto symbols = std::make_shared<StrList>(symbolsList);
+      m_downloading = std::make_shared<CDownloading>(makeParams((unsigned int)symbols->size(), ignoreErrorSymbols), &m_errorSymbols,
+        symbols, std::make_shared<yloader::UniqueSymbolsSet>(), std::make_shared<SymbolsListIterator>(symbols.get()),
+        std::make_shared<YahooEventDelegator>());
+      m_downloading->start();
+    }
+
+    ~YahooSession() {
+      m_downloading.reset();
+      SetEnvironmentVariable(L"YLOADER_TEST_SERVER", nullptr);
+    }
+
+    const TestServer& server() const { return m_server; }
+    void cancel() { m_downloading->cancel(); }
+
+    // waits for the end of the session, returns the symbols for the error
+    // symbols file, separated by spaces
+    std::wstring errorSymbols() {
+      Assert::IsTrue(waitUntil([&] { return !m_downloading->isRunning(); }), L"still running");
+      std::wstring result;
+      for (const auto& symbol : m_errorSymbols) {
+        result += (result.empty() ? L"" : L" ") + symbol;
+      }
+      return result;
+    }
+  };
+#endif
 }
 
 namespace tests {
@@ -137,5 +195,18 @@ TEST_CLASS(DownloadingTests) {
     session.destroy();
     Assert::AreEqual(4, session.sink().finished());
   }
+
+#ifdef _DEBUG
+  // they would be skipped next time
+  TEST_METHOD(RefusedSymbolsAreNotErrorSymbols) {
+    YahooSession session({L"ERR401", L"ERR429", L"NODATA"}, true);
+    Assert::AreEqual(L"nodata"s, session.errorSymbols());
+  }
+
+  TEST_METHOD(RefusedSymbolsAreErrorSymbolsIfNotIgnored) {
+    YahooSession session({L"ERR401", L"ERR429", L"NODATA"}, false);
+    Assert::AreEqual(L"err401 err429 nodata"s, session.errorSymbols());
+  }
+#endif
 };
 }

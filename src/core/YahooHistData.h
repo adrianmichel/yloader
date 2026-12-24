@@ -274,7 +274,10 @@ class YahooHistData : public yloader::Thread {
       return ypd;
     }
     catch (const PriceDataException& e) {
-      if (m_errorSymbolsList != 0) {
+      // The next sessions skip the symbols in the file, so leave out those that
+      // could work next time. If they don't skip them, the file is only a list
+      // of the failed downloads, so it gets them all.
+      if (m_errorSymbolsList != 0 && (e.symbolError() || !m_dataParams.ignoreErrorSymbolsList())) {
         m_errorSymbolsList->add(symbol);
       }
       throw YahooErrorException(e.message());

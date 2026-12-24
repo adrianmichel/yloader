@@ -323,6 +323,7 @@ class DataParams : public DataFormatSettings, public RegexDataFormatSettings {
   const std::wstring& logFile() const { return m_logFile; }
   bool appendToLogFile() const { return m_appendToLogFile; }
   bool logOnlyErrors() const { return m_logOnlyErrors; }
+  bool ignoreErrorSymbolsList() const { return m_ignoreErrorSymbolsList; }
 
   // this gets just the file name and extension, without the directory
   // (prefix_symbol_postfix.ext)

@@ -328,11 +328,15 @@ using BarVectorPtr = std::shared_ptr<BarVector>;
 class PriceDataException {
  private:
   const std::wstring m_message;
+  const bool m_symbolError;
 
  public:
-  PriceDataException(const std::wstring& message) : m_message(message) {}
+  PriceDataException(const std::wstring& message, bool symbolError = true) : m_message(message), m_symbolError(symbolError) {}
 
   const std::wstring& message() const { return m_message; }
+  // false if the error is not about the symbol, for example if the data source
+  // refuses all the requests
+  bool symbolError() const { return m_symbolError; }
 };
 
 class PriceData : public BarVector {
@@ -440,7 +444,7 @@ class PriceData : public BarVector {
       if (error) {
         LOG(log_error, L"Error signaled by plugin getData, throwing PriceDataException: ", result.to_wstring());
 
-        throw PriceDataException(result.to_wstring());
+        throw PriceDataException(result.to_wstring(), m_plugin->isSymbolError());
       }
 
       LOG(log_info, L"Parsing result");
