@@ -25,6 +25,7 @@ using namespace std;
 constexpr auto VERSIONS = "versions";
 constexpr auto VERSION = "version";
 constexpr auto BETA = "beta";
+constexpr auto TITLE = "title";
 constexpr auto DESCRIPTION = "description";
 constexpr auto RELEASE_DATE = "release_date";
 constexpr auto DOWNLOAD_URL = "update_url";
@@ -79,9 +80,9 @@ namespace {
   }
 }
 
-VersionInfo::VersionInfo(const Version& version, bool beta, std::shared_ptr<DateTime> releaseDate,
-                         const std::wstring& description, const std::wstring& downloadUrl)
-    : m_version(version), m_beta(beta), m_releaseDate(releaseDate), m_description(description), m_downloadUrl(downloadUrl) {}
+VersionInfo::VersionInfo(const Version& version, bool beta, const std::wstring& title,
+                         std::shared_ptr<DateTime> releaseDate, const std::wstring& description, const std::wstring& downloadUrl)
+    : m_version(version), m_beta(beta), m_title(title), m_releaseDate(releaseDate), m_description(description), m_downloadUrl(downloadUrl) {}
 
 shared_ptr<yloader::DateTime> VersionInfo::getCurrentBuildInfo() {
   const IMAGE_NT_HEADERS* nt_header = (const IMAGE_NT_HEADERS*)((char*)&__ImageBase + __ImageBase.e_lfanew);
@@ -90,7 +91,8 @@ shared_ptr<yloader::DateTime> VersionInfo::getCurrentBuildInfo() {
 }
 
 std::wstring VersionInfo::getName() const {
-  return m_version.toString() + (m_beta ? L" (beta)" : L"");
+  const std::wstring name = m_title.empty() ? m_version.toString() : m_title + L" (" + m_version.toString() + L")";
+  return m_beta && !boost::icontains(m_title, L"beta") ? name + L" (beta)" : name;
 }
 
 SkippedVersions::SkippedVersions(const std::wstring& versions) {
@@ -131,7 +133,8 @@ AvailableVersions::AvailableVersions(const std::string& content) {
     if (entry.is_object()) {
       const Version version = ::getVersion(getText(entry, VERSION));
       if (version) {
-        m_versions.push_back(VersionInfo(version, getBeta(entry), getDate(entry), getText(entry, DESCRIPTION), ::getDownloadUrl(entry)));
+        m_versions.push_back(VersionInfo(version, getBeta(entry), getText(entry, TITLE), getDate(entry),
+                                         getText(entry, DESCRIPTION), ::getDownloadUrl(entry)));
       }
     }
   }

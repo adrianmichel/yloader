@@ -35,10 +35,10 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using yloader::Version;
 
 namespace {
-  // 6.2.0.1 is a beta, the others are final versions
+  // 6.1.9.1 is a beta, the others are final versions
   constexpr const char* VERSIONS = R"({"versions": [
     {"version": "6.1", "release_date": "2027-01-10T12:00:00", "description": "First", "update_url": "https://www.yloader.com/dload/"},
-    {"version": "6.2.0.1", "beta": true, "release_date": "2027-03-01T12:00:00", "description": "Test this", "update_url": "https://www.yloader.com/beta/"},
+    {"version": "6.1.9.1", "beta": true, "release_date": "2027-03-01T12:00:00", "description": "Test this", "update_url": "https://www.yloader.com/beta/"},
     {"version": "6.1.1", "beta": false, "release_date": "2027-02-01T12:00:00", "description": "Second", "update_url": "https://www.yloader.com/dload/"}
   ]})";
 
@@ -85,8 +85,8 @@ namespace tests
   public:
 
     TEST_METHOD(OffersTheNewestVersion) {
-      Assert::AreEqual(L"6.2.0.1 (beta)", offered(VERSIONS, L"6.0.0.12").c_str());
-      Assert::AreEqual(L"", offered(VERSIONS, L"6.2.0.1").c_str());
+      Assert::AreEqual(L"6.1.9.1 (beta)", offered(VERSIONS, L"6.0.0.12").c_str());
+      Assert::AreEqual(L"", offered(VERSIONS, L"6.1.9.1").c_str());
       Assert::AreEqual(L"", offered(VERSIONS, L"6.3").c_str());
       Assert::AreEqual(L"", offered(R"({"versions": []})", L"6.1").c_str());
     }
@@ -97,27 +97,37 @@ namespace tests
     }
 
     TEST_METHOD(SkipsOnlyTheSkippedVersion) {
-      Assert::AreEqual(L"6.1.1", offered(VERSIONS, L"6.1", true, L"6.2.0.1").c_str());
-      Assert::AreEqual(L"", offered(VERSIONS, L"6.1.1", true, L"6.2.0.1").c_str());
-      Assert::AreEqual(L"6.2.0.1 (beta)", offered(VERSIONS, L"6.1", true, L"6.1.1").c_str());
-      Assert::AreEqual(L"", offered(VERSIONS, L"6.1", true, L"6.1.1;6.2.0.1").c_str());
-      Assert::AreEqual(L"6.3", offered(R"({"versions": [{"version": "6.3"}]})", L"6.1", true, L"6.1.1;6.2.0.1").c_str());
+      Assert::AreEqual(L"6.1.1", offered(VERSIONS, L"6.1", true, L"6.1.9.1").c_str());
+      Assert::AreEqual(L"", offered(VERSIONS, L"6.1.1", true, L"6.1.9.1").c_str());
+      Assert::AreEqual(L"6.1.9.1 (beta)", offered(VERSIONS, L"6.1", true, L"6.1.1").c_str());
+      Assert::AreEqual(L"", offered(VERSIONS, L"6.1", true, L"6.1.1;6.1.9.1").c_str());
+      Assert::AreEqual(L"6.3", offered(R"({"versions": [{"version": "6.3"}]})", L"6.1", true, L"6.1.1;6.1.9.1").c_str());
+    }
+
+    TEST_METHOD(OffersTheFinalVersionAfterABeta) {
+      Assert::AreEqual(L"6.2", offered(R"({"versions": [{"version": "6.2"}]})", L"6.1.9.1").c_str());
+    }
+
+    TEST_METHOD(ShowsTheTitle) {
+      Assert::AreEqual(L"6.2 Beta 1 (6.1.9.1)", offered(R"({"versions": [{"version": "6.1.9.1", "beta": true, "title": "6.2 Beta 1"}]})", L"6.1").c_str());
+      Assert::AreEqual(L"Test (6.1.9.1) (beta)", offered(R"({"versions": [{"version": "6.1.9.1", "beta": true, "title": "Test"}]})", L"6.1").c_str());
+      Assert::AreEqual(L"Final (6.2)", offered(R"({"versions": [{"version": "6.2", "title": "Final"}]})", L"6.1").c_str());
     }
 
     TEST_METHOD(SkippedVersionsAreSavedAsText) {
       SkippedVersions skipped;
       Assert::AreEqual(L"", skipped.toString().c_str());
 
-      skipped.set(Version(L"6.2.0.1"), true);
+      skipped.set(Version(L"6.1.9.1"), true);
       skipped.set(Version(L"6.1.0.0"), true);
       skipped.set(Version(L"6.1"), true);
-      Assert::AreEqual(L"6.1;6.2.0.1", skipped.toString().c_str());
+      Assert::AreEqual(L"6.1;6.1.9.1", skipped.toString().c_str());
 
       SkippedVersions loaded(skipped.toString());
       Assert::IsTrue(loaded.contains(Version(L"6.1")));
       loaded.set(Version(L"6.1"), false);
       Assert::IsFalse(loaded.contains(Version(L"6.1")));
-      Assert::AreEqual(L"6.2.0.1", loaded.toString().c_str());
+      Assert::AreEqual(L"6.1.9.1", loaded.toString().c_str());
 
       // changed by hand
       Assert::AreEqual(L"6.1;6.3", SkippedVersions(L" 6.3;;abc;6.1 ;").toString().c_str());
@@ -165,7 +175,7 @@ namespace tests
 
     TEST_METHOD(ReadsTheVersionsFromTheWebsite) {
       TestServer server([](const std::string&) { return TestServer::response("200 OK", "", VERSIONS); });
-      Assert::AreEqual(L"6.2.0.1 (beta)", TestHandler(server.address()).check().c_str());
+      Assert::AreEqual(L"6.1.9.1 (beta)", TestHandler(server.address()).check().c_str());
       Assert::IsTrue(server.request().find("GET /updates.json?") == 0);
     }
 
@@ -175,7 +185,7 @@ namespace tests
           ? TestServer::response("200 OK", "", VERSIONS)
           : TestServer::response("301 Moved Permanently", "Location: /moved\r\n");
       });
-      Assert::AreEqual(L"6.2.0.1 (beta)", TestHandler(server.address()).check().c_str());
+      Assert::AreEqual(L"6.1.9.1 (beta)", TestHandler(server.address()).check().c_str());
     }
 
     TEST_METHOD(ReportsErrors) {

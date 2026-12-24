@@ -33,8 +33,9 @@ that YLoader can offer, in any order:
 {
   "versions": [
     {
-      "version": "6.2.0.1",
+      "version": "6.1.9.1",
       "beta": true,
+      "title": "6.2 Beta 1",
       "release_date": "2027-01-31T12:00:00",
       "description": "Shown in the update window.",
       "update_url": "https://www.yloader.com/dload/"
@@ -48,9 +49,10 @@ newest version is a beta, the newest final version must be in the list too, for
 those who don't want betas or skipped this one. Older ones should be left out,
 or somebody who skips the newest version is offered the one before it.
 
-A beta has no special number, so the version that follows it, final or not,
-needs a higher one: 6.2.0.1 and 6.2.0.2 for the betas, then 6.2.0.3 or 6.2.1,
-but not 6.2, which is lower.
+The number of a beta must be between the version before it and the final version
+that it leads to, so that those who have the beta are offered the final version.
+For example, 6.1.9.1 and 6.1.9.2 are betas for 6.2, and "title" says so. Each
+beta needs a higher number than the one before.
 
 Versions up to 6.0.0.12 read http://www.yloader.com/update instead, which has
 another format and can't have betas.
@@ -60,14 +62,15 @@ class VersionInfo {
  private:
   yloader::Version m_version;
   bool m_beta;
+  std::wstring m_title;
   std::shared_ptr<yloader::DateTime> m_releaseDate;
   std::wstring m_description;
   std::wstring m_downloadUrl;
 
  public:
   // releaseDate can be null
-  VersionInfo(const yloader::Version& version, bool beta, std::shared_ptr<yloader::DateTime> releaseDate,
-              const std::wstring& description, const std::wstring& downloadUrl);
+  VersionInfo(const yloader::Version& version, bool beta, const std::wstring& title,
+              std::shared_ptr<yloader::DateTime> releaseDate, const std::wstring& description, const std::wstring& downloadUrl);
 
   static std::shared_ptr<yloader::DateTime> getCurrentBuildInfo();
 
@@ -80,7 +83,8 @@ class VersionInfo {
   // never empty
   const std::wstring& getDownloadUrl() const { return m_downloadUrl; }
 
-  // the version number, followed by "(beta)" if it's a beta
+  // the version number, after the title if there is one, for example
+  // "6.2 Beta 1 (6.1.9.1)". It always says if it's a beta.
   std::wstring getName() const;
 };
 

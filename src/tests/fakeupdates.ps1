@@ -1,7 +1,7 @@
 <#
 A small stand-in for the YLoader website, to see the update window without
 publishing anything. It listens only on this computer, and shows every request
-it gets. It offers a beta, 6.2.0.1, and a final version, 6.1.1.
+it gets. It offers a beta, 6.1.9.1, and a final version, 6.1.1.
 
 Start it in a PowerShell window:
 
@@ -23,8 +23,9 @@ $versions = @'
 {
   "versions": [
     {
-      "version": "6.2.0.1",
+      "version": "6.1.9.1",
       "beta": true,
+      "title": "6.2 Beta 1",
       "release_date": "2027-03-01T12:00:00",
       "description": "A made up beta version, only for testing the update window.",
       "update_url": "https://www.yloader.com/dload/"
