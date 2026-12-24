@@ -214,6 +214,7 @@ class MISCWIN_API CurlHTTPRequest : public HTTPRequestBase {
   bool m_canceled;
   bool m_verifyPeer;
   bool m_verifyHost;
+  bool m_followRedirects = false;
   Headers m_headers;
 
   static int xprogress(void* req, double t, double d, double ultotal,
@@ -249,6 +250,9 @@ class MISCWIN_API CurlHTTPRequest : public HTTPRequestBase {
 
   virtual void cancel();
   void unCancel();
+
+  // Off by default. An https request is only redirected to https.
+  void setFollowRedirects(bool follow) { m_followRedirects = follow; }
 
   void addHeader(const std::string& header) { m_headers.add(header); }
 

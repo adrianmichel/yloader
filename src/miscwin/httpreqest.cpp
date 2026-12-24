@@ -115,6 +115,11 @@ void CurlHTTPRequest::setVerify() {
   if (!m_verifyPeer) {
     handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_SSL_VERIFYPEER, 0L), "curl_easy_setopt( CURLOPT_SSL_VERIFYPEER )");
   }
+  else {
+    // Some networks block the servers that list the revoked certificates, and
+    // then all the requests would fail
+    handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_SSL_OPTIONS, (long)CURLSSLOPT_REVOKE_BEST_EFFORT), "curl_easy_setopt( CURLOPT_SSL_OPTIONS )");
+  }
 
   if (!m_verifyHost) {
     handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_SSL_VERIFYHOST, 0L), "curl_easy_setopt( CURLOPT_SSL_VERIFYHOST )");
@@ -246,6 +251,13 @@ std::shared_ptr<std::string> CurlHTTPRequest::get(const std::wstring& object, co
   handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_URL, yloader::ws2s(url(object)).c_str()), "curl_easy_setopt( CURLOPT_URL )");
 
   setVerify();
+
+  if (m_followRedirects) {
+    handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_FOLLOWLOCATION, 1L), "curl_easy_setopt( CURLOPT_FOLLOWLOCATION )");
+    handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_MAXREDIRS, 5L), "curl_easy_setopt( CURLOPT_MAXREDIRS )");
+    handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_REDIR_PROTOCOLS_STR, protocol() == L"https" ? "https" : "http,https"),
+      "curl_easy_setopt( CURLOPT_REDIR_PROTOCOLS_STR )");
+  }
 
   handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_WRITEFUNCTION, responseCallback), "curl_easy_setopt( CURLOPT_WRITEFUNCTION )");
   handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_WRITEDATA, (void*)&rs), "curl_easy_setopt( CURLOPT_WRITEDATA )");
