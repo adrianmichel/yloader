@@ -208,12 +208,11 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="token.cpp" />
     <ClCompile Include="yahooplugin.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="downloadretries.h" />
     <ClInclude Include="stdafx.h" />
-    <ClInclude Include="token.h" />
     <ClInclude Include="yahooplugin.h" />
   </ItemGroup>
   <ItemGroup>

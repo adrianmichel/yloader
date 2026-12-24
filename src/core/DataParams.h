@@ -184,6 +184,7 @@ class DataParams : public DataFormatSettings, public RegexDataFormatSettings {
   const bool m_validatePrices;
   const bool m_volume0invalid;
   const bool m_skipMissingPrices;
+  const bool m_waitWhenRefused;
   const double m_volumeMultiplier;
   const std::wstring m_logFile;
   bool m_appendToLogFile;
@@ -204,7 +205,7 @@ class DataParams : public DataFormatSettings, public RegexDataFormatSettings {
       unsigned int symbolColNumber, const std::wstring& prependToFileName,
       const std::wstring& appendToFileName, bool padDate,
       unsigned int symbolTimeout, bool createSubdirs, int invalidDataHandling,
-      bool volume0invalid, bool skipMissingPrices, unsigned int threads, bool autoSelectOutputPath,
+      bool volume0invalid, bool skipMissingPrices, unsigned int threads, bool waitWhenRefused, bool autoSelectOutputPath,
       const std::wstring& autoSelectOutputPathName, const CharactersMapping& cm,
       const std::wstring& fieldSeparator, double volumeMultiplier,
       const std::wstring& fileHeader, const std::wstring& dateSeparator,
@@ -232,6 +233,7 @@ class DataParams : public DataFormatSettings, public RegexDataFormatSettings {
         m_skipMissingPrices(skipMissingPrices),
         m_invalidDataHandling(invalidDataHandling),
         m_threads(threads),
+        m_waitWhenRefused(waitWhenRefused),
         m_autoSelectOutputPath(autoSelectOutputPath),
         m_autoSelectOutputPathName(autoSelectOutputPathName),
         m_cm(cm),
@@ -301,6 +303,7 @@ class DataParams : public DataFormatSettings, public RegexDataFormatSettings {
   // true to leave out the bars with missing prices, false to save the missing
   // prices as 0
   bool skipMissingPrices() const { return m_skipMissingPrices; }
+  bool waitWhenRefused() const { return m_waitWhenRefused; }
   int invalidDataHandling() const { return m_invalidDataHandling; }
   unsigned int threads() const { return m_threads; }
   bool autoSelectOutputPath() const { return m_autoSelectOutputPath; }
@@ -362,6 +365,7 @@ class DataParams : public DataFormatSettings, public RegexDataFormatSettings {
     o << std::endl;
 
     o << L"Connections:" << TRIPLE_TAB << m_threads << std::endl;
+    o << L"Wait when refused:" << DOUBLE_TAB << boolToString(m_waitWhenRefused) << std::endl;
     o << L"Adjust:" << QUAD_TAB << boolToString(m_adjust) << std::endl;
     o << L"All data:" << TRIPLE_TAB << boolToString(m_allData) << std::endl;
     o << "Range:" << QUAD_TAB;

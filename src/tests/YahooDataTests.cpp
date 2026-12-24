@@ -102,7 +102,7 @@ namespace {
   DataParams makeParams(const Settings& settings) {
     return DataParams(L"", false, false, L"", yahooPlugin(), L"", daily, settings.adjust, true, false,
       COleDateTime(), COleDateTime(), settings.validatePrices, true, yloader::iso, false, 0, L"", L"", true,
-      DEFAULT_SYMBOL_TIMEOUT, false, settings.invalidDataHandling, false, settings.skipMissingPrices, 1, false, L"", CharactersMapping(),
+      DEFAULT_SYMBOL_TIMEOUT, false, settings.invalidDataHandling, false, settings.skipMissingPrices, 1, DEFAULT_WAIT_WHEN_REFUSED, false, L"", CharactersMapping(),
       DEFAULT_FIELD_SEPARATOR, DEFAULT_VOLUME_MULTIPLIER, L"", L"-", L"", L"", DEFAULT_EXTENSION, false, L"", false,
       true, DEFAULT_FIXED_DECIMALS_COUNT, DEFAULT_DECIMAL_SEPARATOR);
   }

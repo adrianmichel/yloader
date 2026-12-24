@@ -186,6 +186,7 @@ void CmdLine::process(std::vector<std::string>& args){
     (fullName(VALIDATE_PRICES).c_str(), po::value<bool>(), description(VALIDATE_PRICES).c_str())
     (fullName(HANDLING_VOLUME_0).c_str(), po::value<bool>(), description(HANDLING_VOLUME_0).c_str())
     (fullName(HANDLING_MISSING_PRICES).c_str(), po::value<bool>(), description(HANDLING_MISSING_PRICES).c_str())
+    (fullName(WAIT_WHEN_REFUSED).c_str(), po::value<bool>(), description(WAIT_WHEN_REFUSED).c_str())
     (fullName(VOLUME_MULTIPLIER).c_str(), po::value<double>(), description(VOLUME_MULTIPLIER).c_str())
     (fullName(ERROR_SYMBOLS_FILE_NAME).c_str(), po::value<string>(), description(ERROR_SYMBOLS_FILE_NAME).c_str())
     (fullName(APPEND_TO_ERROR_SYMBOLS_LIST).c_str(), po::value<bool>(), description(APPEND_TO_ERROR_SYMBOLS_LIST).c_str())
@@ -245,6 +246,7 @@ void CmdLine::process(std::vector<std::string>& args){
     so.set(HANDLING_INVALID_DATA, m_handlingInvalidData);
     so.set(HANDLING_VOLUME_0, m_handlingVolume0);
     so.set(HANDLING_MISSING_PRICES, m_handlingMissingPrices);
+    so.set(WAIT_WHEN_REFUSED, m_waitWhenRefused);
     so.set(PREPEND_TO_DATA_FILE_NAME, m_prependToDataFileName);
     so.set(APPEND_TO_DATA_FILE_NAME, m_appendToDataFileName);
     so.set(EXTENSION, m_extension);

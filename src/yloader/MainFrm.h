@@ -146,6 +146,7 @@ class CMainFrame : public CFrameWndEx, Frame, public UpdaterHandler {
 
  public:
   afx_msg void OnSettings();
+  afx_msg void OnClose();
   afx_msg void OnDestroy();
 
  private:

@@ -24,6 +24,12 @@
     <ClCompile Include="CmdLineTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="DownloadingTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="DownloadRetriesTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="YahooDataTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -34,6 +40,7 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <None Include="fakeyahoo.ps1" />
     <None Include="packages.config" />
   </ItemGroup>
 </Project>

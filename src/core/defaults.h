@@ -20,6 +20,7 @@ constexpr auto DEFAULT_SYMBOL_TIMEOUT = 30;
 constexpr auto DEFAULT_CREATE_SUBDIRS = false;
 constexpr auto DEFAULT_THREADS = 5;
 constexpr auto MAX_THREADS = 20;
+constexpr auto DEFAULT_WAIT_WHEN_REFUSED = false;
 constexpr auto DEFAULT_AUTO_SELECT_OUTPUT_PATH = false;
 constexpr auto DEFAULT_FIELD_SEPARATOR = L",";
 constexpr auto DEFAULT_VOLUME_MULTIPLIER = 1;

@@ -47,7 +47,7 @@ class YSettingsDialog : public CSettingsDialog {
       const std::wstring& proxyServerUserName,
       const std::wstring& proxyServerPassword, unsigned int httpTimeout,
       const std::wstring& openDataFileWithithApp,
-      bool dontReloadOldDataInUpdateMode, bool minimizeToTray,
+      bool dontReloadOldDataInUpdateMode, bool waitWhenRefused, bool minimizeToTray,
       bool showInitialMB, bool enableRegexFormatting, bool unlockMatchRegex,
       const std::wstring& matchRegex, const std::wstring& formatString,
       const std::wstring& errorSymbolsFile, bool appendToErrorSymbolsFile,
@@ -113,6 +113,7 @@ class YSettingsDialog : public CSettingsDialog {
     return m_gs->proxyServerPassword();
   }
   unsigned int httpRequestTimeout() const { return m_gs->httpRequestTimeout(); }
+  bool waitWhenRefused() const { return m_gs->waitWhenRefused(); }
   std::wstring openDataFileWithApp() const {
     return m_gs->openDataFileWithApp();
   }

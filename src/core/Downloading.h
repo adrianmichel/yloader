@@ -24,6 +24,9 @@ class CDownloading : public yloader::Thread {
  public:
   CDownloading(const DataParams& dataParams, SymbolsList* errorSymbolsList, StrListPtr symbolsList, UniqueSymbolsSetPtr ignoreSymbols,
                SymbolsListIteratorPtr si, YahooEventDelegatorPtr yed);  // standard constructor
+  // cancels the session if it's still running, and waits for its threads to end
+  ~CDownloading() override;
+
  public:
   void OnTimer(UINT nIDEvent);
 

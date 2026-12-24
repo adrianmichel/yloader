@@ -3,7 +3,7 @@
 
 #include "stdafx.h"
 #include "yahooplugin.h"
-#include "token.h"
+#include "downloadretries.h"
 
 yloader::StrPtrMap m_strings;
 
@@ -70,7 +70,17 @@ YDSPLUGIN_API const TCHAR* getFirstDate() {
   return m_strings.add(FIRST_YAHOO_DATE_STR);
 }
 
-Token token;
+// Debug builds can download from a test server on this computer instead of
+// Yahoo, see tests/fakeyahoo.ps1. Release builds always use Yahoo.
+std::wstring testServer() {
+#ifdef _DEBUG
+  wchar_t server[100] = {};
+  const DWORD length = GetEnvironmentVariable(L"YLOADER_TEST_SERVER", server, _countof(server));
+  return length < _countof(server) ? server : L"";
+#else
+  return L"";
+#endif
+}
 
 constexpr auto QUERY = L"/v8/finance/chart/%1%?period1=%2%&period2=%3%&interval=%4%&events=history&includeAdjustedClose=true";
 
@@ -97,11 +107,6 @@ class YahooData : public yloader::ReqBuilder {
 
  public:
   virtual std::wstring buildRequest(const std::wstring& symbol, const yloader::DateRange& dateRange, Period period) const {
- /*   if (token.getCrumb(symbol).empty() || token.getCookie(symbol).empty()) {
-      token.update(symbol);
-    }
- */
-
     DateTime startDate = DateTime(dateRange.first.isNotADate() ? FIRST_YAHOO_DATE : dateRange.first);
     std::wstring sd = startDate.to_iso_string();
     DateTime endDate = DateTime(dateRange.second.isNotADate() ? yloader::LocalTimeSec().date() : dateRange.second);
@@ -118,13 +123,13 @@ class YahooData : public yloader::ReqBuilder {
     return req;
   }
 
-  std::wstring rootURL() const { return L"query2.finance.yahoo.com"; }
-  std::wstring userAgent() const { return L"curl / 7.68.0"; }
-
-  bool hasCookie() const override { return true; }
-  std::wstring cookie(const std::wstring& symbol) const override {
-    return yloader::s2ws(token.getCookie(symbol));
+  std::wstring rootURL() const {
+    const std::wstring server = testServer();
+    return server.empty() ? L"query2.finance.yahoo.com" : server;
   }
+  // Don't use a curl name: Yahoo answers "curl/7.68.0" with error 429 (Too
+  // Many Requests) even for a single request (Dec 2026)
+  std::wstring userAgent() const { return L"YLoader"; }
 };
 
 std::string proxyServerAddress;
@@ -146,6 +151,25 @@ class YahooHTTPErrorHandler : public yloader::HTTPErrorHandler {
   }
 };
 
+using namespace std::chrono_literals;
+DownloadRetries downloadRetries(500ms, {15s, 30s, 60s, 120s}, {5s, 20s});
+
+AttemptResult attemptResult(const yloader::Request& request) {
+  if (request.canceled()) {
+    return AttemptResult::canceled;
+  }
+
+  switch (request.httpError()) {
+    case 401:
+      return AttemptResult::unauthorized;
+    case 404:
+      return AttemptResult::no_data;
+    case 429:
+      return AttemptResult::too_many_requests;
+    default:
+      return AttemptResult::other_error;
+  }
+}
 
 YDSPLUGIN_API const TCHAR* getData(const TCHAR* symbol, const TCHAR* startDate,
                                    const TCHAR* endDate, Period period,
@@ -157,32 +181,33 @@ YDSPLUGIN_API const TCHAR* getData(const TCHAR* symbol, const TCHAR* startDate,
     L", period", period, L", adjusted: ", adjusted);
   YahooData yd;
   YahooHTTPErrorHandler yheh;
-  LOG(log_info, L"Constructing request");
-  yloader::Request req(yd, yheh, symbol, yloader::DateRange(startDate, endDate),
-                       period, false);
 
   yloader::StringPtr str;
 
-  LOG(log_info, L"Running request");
-  if (!req.run()) {
-    LOG(log_error, L"error getting data: ", req.error());
-    if (retries > 0) {
-      Sleep(500);
-      LOG(log_error, L"updating token and retrying");
-      token.update(symbol);
-      return getData(symbol, startDate, endDate, period, adjusted, error, --retries);
-    }
-    else {
-      LOG(log_error, L"too many retries, giving up");
-      str = std::make_shared<std::wstring>(req.error());
-      error = true;
-    }
-  }
-  else {
-    LOG(log_info, L"Request succeeded");
+  const AttemptResult result = downloadRetries.run([&] {
+    LOG(log_info, L"Running request");
+    yloader::Request req(yd, yheh, symbol, yloader::DateRange(startDate, endDate),
+                         period, !testServer().empty());
 
-    str = yloader::removeLines(*req.response(), 1, L"\n" );
-    error = false;
+    if (req.run()) {
+      LOG(log_info, L"Request succeeded");
+      str = yloader::removeLines(*req.response(), 1, L"\n" );
+      return AttemptResult::ok;
+    }
+
+    LOG(log_error, L"error getting data: ", req.error());
+    str = std::make_shared<std::wstring>(req.error());
+    return attemptResult(req);
+  }, retries);
+
+  error = result != AttemptResult::ok;
+
+  if (result == AttemptResult::canceled) {
+    str = std::make_shared<std::wstring>(L"Request canceled");
+  }
+  else if (result == AttemptResult::unauthorized || result == AttemptResult::too_many_requests) {
+    str = std::make_shared<std::wstring>(L"Yahoo is refusing requests (error "s +
+      (result == AttemptResult::unauthorized ? L"401" : L"429") + L"), try again later or use fewer connections");
   }
 
   m_strings.add(str);
@@ -199,7 +224,10 @@ YDSPLUGIN_API const TCHAR* getSupportedPeriods() {
   return m_strings.add(L"0 1 2" );
 }
 
-YDSPLUGIN_API void cancelData() { yloader::Request::cancel(); }
+YDSPLUGIN_API void cancelData() {
+  downloadRetries.cancel();
+  yloader::Request::cancel();
+}
 
 YDSPLUGIN_API void setProxyServerAddress(const TCHAR* address) {
   yloader::Request::setProxyServerAddress(address);
@@ -212,6 +240,10 @@ YDSPLUGIN_API void setProxyServerPassword(const TCHAR* password) {
 }
 YDSPLUGIN_API void setHTTPRequestTimeout(unsigned int timeout) {
   yloader::Request::setHTTPRequestTimeout(timeout);
+}
+
+YDSPLUGIN_API void setWaitWhenRefused(bool wait) {
+  downloadRetries.setWaitWhenRefused(wait);
 }
 
 YDSPLUGIN_API bool getAscendingSort() { return true; }

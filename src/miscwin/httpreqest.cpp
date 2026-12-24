@@ -254,7 +254,7 @@ std::shared_ptr<std::string> CurlHTTPRequest::get(const std::wstring& object, co
     handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_TIMEOUT, timeout), "curl_easy_setopt( CURLOPT_TIMEOUT )");
   }
 
-  handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_USERAGENT, userAgent.c_str()), "curl_easy_setopt( CURLOPT_USERAGENT )");
+  handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_USERAGENT, yloader::ws2s(userAgent).c_str()), "curl_easy_setopt( CURLOPT_USERAGENT )");
   handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_COOKIE, yloader::ws2s(cookie).c_str()), "curl_easy_setopt( CURLOPT_COOKIE )");
   handleCurlResult(curl_easy_perform(m_curl), "curl_easy_perform");
 

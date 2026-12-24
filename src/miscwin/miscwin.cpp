@@ -306,10 +306,8 @@ void ThreadBase::stopx() {
 }
 
 void ThreadBase::stopy() {
-  if (m_hThread != 0) {
-    m_run = false;
-    m_hThread = 0;
-  }
+  // keeps the handle, so that the end of the thread can still be waited for
+  m_run = false;
 }
 
 MISCWIN_API std::wstring yloader::getAppDataPath() {

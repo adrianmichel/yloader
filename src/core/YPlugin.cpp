@@ -31,6 +31,7 @@ constexpr auto SET_PROXY_SERVER_ADDRESS_NAME = L"setProxyServerAddress";
 constexpr auto SET_PROXY_SERVER_USER_NAME = L"setProxyServerUserName";
 constexpr auto SET_PROXY_SERVER_PASSWORD = L"setProxyServerPassword";
 constexpr auto SET_HTTP_REQUEST_TIMEOUT = L"setHTTPRequestTimeout";
+constexpr auto SET_WAIT_WHEN_REFUSED = L"setWaitWhenRefused";
 constexpr auto GET_ASCENDING_SORT_NAME = L"getAscendingSort";
 constexpr auto FREE_STRING_NAME = L"freeString";
 constexpr auto GET_ID_NAME = L"getId";
@@ -191,6 +192,12 @@ try
   m_retries =reinterpret_cast<GetIntProc>(__super::getProcAddress(GET_RETRIES));
   m_parseLine = reinterpret_cast<ParseLineProc>(__super::getProcAddress(PARSE_LINE));
 
+  try {
+    m_setWaitWhenRefused = reinterpret_cast<SetBoolProc>(__super::getProcAddress(SET_WAIT_WHEN_REFUSED));
+  }
+  catch (const HInstanceMethodException&) {
+    LOG(log_debug, __super::path(), L", no optional function \"", SET_WAIT_WHEN_REFUSED, L"\"");
+  }
 }
 catch (const HInstanceMethodException& e) {
   LOG(log_debug, __super::path(), L", exported function \"", e.name(), L"\" not found");

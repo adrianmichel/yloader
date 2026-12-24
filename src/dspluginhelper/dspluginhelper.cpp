@@ -142,6 +142,7 @@ Request::Request(const ReqBuilder& reqBuilder, const HTTPErrorHandler& httpError
       m_symbol(symbol),
       m_dateRange(dateRange),
       m_period(period),
+      m_httpError(0),
       m_canceled(false),
       m_httpErrorHandler(httpErrorHandler),
       m_http(http),
@@ -154,6 +155,7 @@ bool Request::handleInternetException(const InternetException& e) {
       return true;
     case InternetException::ErrorType::HTTP_RESPONSE_ERROR: {
       unsigned int httpError = e.httpResponseCode();
+      m_httpError = httpError;
 
       switch (m_httpErrorHandler.handler(httpError)) {
         case no_data_for_symbol:
@@ -166,7 +168,7 @@ bool Request::handleInternetException(const InternetException& e) {
           m_error = L"No data for symbol or date range";
           return false;
         case unknown_http_error:
-          m_error = e.message().c_str() + std::to_wstring( e.httpResponseCode());
+          m_error = e.message() + L" " + std::to_wstring(e.httpResponseCode());
           return false;
         case retry:
           return true;
@@ -193,6 +195,7 @@ bool Request::run() {
   do {
     try {
       m_error.clear();
+      m_httpError = 0;
       std::shared_ptr<std::string> r(req->get(m_reqBuilder.buildRequest(m_symbol, m_dateRange, m_period), std::wstring{},
         m_reqBuilder.userAgent(), m_proxyServerAddress, m_proxyServerUserName, m_proxyServerPassword,
           m_httpRequestTimeout, m_reqBuilder.cookie(m_symbol)));

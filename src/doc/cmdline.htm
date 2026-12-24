@@ -508,6 +508,24 @@
           <td class="cmd_line_args">yloader -W 1</td>
         </tr>
         <tr>
+          <td class="cmd_line_args" width="111">&nbsp;</td>
+          <td class="cmd_line_args" width="113"><b>--waitwhenrefused</b></td>
+          <td class="cmd_line_args" width="67">0 - try again quickly<br>
+            1 - wait longer</td>
+          <td class="cmd_line_args" width="48">optional</td>
+          <td class="cmd_line_args" width="57">optional<br>
+            (default - try again quickly)</td>
+          <td class="cmd_line_args" width="1215">Instructs the
+            downloader what to do when the data source refuses requests.
+            If set to 0, it tries again 4 times, every half a second. If
+            set to 1, after error 429 (too many requests) all the
+            connections pause, for 15 seconds at first, then for 30, 60
+            and 120 seconds if the requests are still refused. After
+            error 401 only that symbol waits, for 5 and then 20
+            seconds. This option has no short form.</td>
+          <td class="cmd_line_args">yloader --waitwhenrefused 1</td>
+        </tr>
+        <tr>
           <td class="cmd_line_args" width="111"><b>-w</b></td>
           <td class="cmd_line_args" width="113"><b>--noreloadolddata</b></td>
           <td class="cmd_line_args" width="67">0 - allow reloading of
