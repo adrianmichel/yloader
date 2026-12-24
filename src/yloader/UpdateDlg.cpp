@@ -45,6 +45,7 @@ void CUpdateDlg::DoDataExchange(CDataExchange* pDX) {
   DDX_Control(pDX, IDC_STATIC_NEW_VERSION, m_labelNewVersion);
   DDX_Control(pDX, IDC_STATIC_DESCRIPTION, m_labelDescription);
   DDX_Text(pDX, IDC_MFCLINK_UPDATE_LINK, m_updateUrl);
+  DDX_Text(pDX, IDC_STATIC_BETA_NOTE, m_betaNote);
 }
 
 bool CUpdateDlg::getCheckAtStartup() const {
@@ -61,22 +62,26 @@ END_MESSAGE_MAP()
 BOOL CUpdateDlg::OnInitDialog() {
   CDialogEx::OnInitDialog();
 
-  m_description.SetWindowText(m_newVersion.hasDescription()
-                                  ? m_newVersion.getDescription()->c_str()
-                                  : L"No description available");
+  if (m_newVersion.isBeta()) {
+    SetWindowText(L"New YLoader Beta Version Available!");
+    m_betaNote = L"This is a beta, a test version that can still have problems.";
+  }
+
+  m_description.SetWindowText(m_newVersion.getDescription().empty()
+                                  ? L"No description available"
+                                  : m_newVersion.getDescription().c_str());
 
   m_currentVersionInfo =
-      (VersionInfo::CURRENT_VERSION_INFO.getVersion().toString() +
-       L", built on " + VersionInfo::CURRENT_VERSION_INFO.getReleaseDate()->to_simple_string()).c_str();
+      (yloader::Version::CURRENT.toString() + L", built on " + VersionInfo::getCurrentBuildInfo()->to_simple_string()).c_str();
 
-  m_newVersionInfo = (m_newVersion.getVersion().toString() + L", built on " +
-                      m_newVersion.getReleaseDate()->to_simple_string()).c_str();
+  m_newVersionInfo = (m_newVersion.getName() +
+      (m_newVersion.getReleaseDate() ? L", built on " + m_newVersion.getReleaseDate()->to_simple_string() : L"")).c_str();
   m_showOnlyIfNewerVersionCtrl.EnableWindow(m_checkAtStartup);
 
   m_labelCurrentVersion.setBold();
   m_labelNewVersion.setBold();
   m_labelDescription.setBold();
-  m_updateUrl = m_newVersion.getDownloadUrl()->c_str();
+  m_updateUrl = m_newVersion.getDownloadUrl().c_str();
 
   UpdateData(FALSE);
 

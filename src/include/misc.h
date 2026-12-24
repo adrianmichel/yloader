@@ -351,7 +351,7 @@ class MISC_API Version {
    */
   unsigned int build() const { return m_build; }
 
-  bool operator>(const Version& version) {
+  bool operator>(const Version& version) const {
     return m_major > version.major()
                ? true
                : m_major < version.major()

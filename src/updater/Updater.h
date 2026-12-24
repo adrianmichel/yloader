@@ -17,38 +17,102 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #pragma once
 
+#include <memory>
+#include <mutex>
+#include <set>
+#include <string>
+#include <vector>
+
+#include <misc.h>
+#include <thread.h>
+
+/*
+The update file, at https://www.yloader.com/updates.json, lists the versions
+that YLoader can offer, in any order:
+
+{
+  "versions": [
+    {
+      "version": "6.2.0.1",
+      "beta": true,
+      "release_date": "2027-01-31T12:00:00",
+      "description": "Shown in the update window.",
+      "update_url": "https://www.yloader.com/dload/"
+    },
+    { "version": "6.1", ... }
+  ]
+}
+
+Only "version" is required, and "beta" is false if it's missing. When the
+newest version is a beta, the newest final version must be in the list too, for
+those who don't want betas or skipped this one.
+
+A beta has no special number, so the version that follows it, final or not,
+needs a higher one: 6.2.0.1 and 6.2.0.2 for the betas, then 6.2.0.3 or 6.2.1,
+but not 6.2, which is lower.
+
+Versions up to 6.0.0.12 read http://www.yloader.com/update instead, which has
+another format and can't have betas.
+*/
+
 class VersionInfo {
  private:
-  yloader::Version version;
-  yloader::StringPtr description;
-  yloader::StringPtr descriptionUrl;
-  yloader::StringPtr title;
-  std::shared_ptr<yloader::DateTime> releaseDate;
-  yloader::StringPtr downloadUrl;
+  yloader::Version m_version;
+  bool m_beta;
+  std::shared_ptr<yloader::DateTime> m_releaseDate;
+  std::wstring m_description;
+  std::wstring m_downloadUrl;
 
  public:
-  // builds update info for current version
-  VersionInfo();
-  // builds UpdateInfo from json string
-  VersionInfo(std::shared_ptr<std::string> s);
-
-  bool operator>(const VersionInfo& versionInfo);
+  // releaseDate can be null
+  VersionInfo(const yloader::Version& version, bool beta, std::shared_ptr<yloader::DateTime> releaseDate,
+              const std::wstring& description, const std::wstring& downloadUrl);
 
   static std::shared_ptr<yloader::DateTime> getCurrentBuildInfo();
 
-  std::shared_ptr<yloader::DateTime> getReleaseDate() const {
-    return releaseDate;
-  }
+  const yloader::Version& getVersion() const { return m_version; }
+  bool isBeta() const { return m_beta; }
+  // null if not known
+  std::shared_ptr<yloader::DateTime> getReleaseDate() const { return m_releaseDate; }
+  // can be empty
+  const std::wstring& getDescription() const { return m_description; }
+  // never empty
+  const std::wstring& getDownloadUrl() const { return m_downloadUrl; }
 
-  yloader::StringPtr getDescription() const { return description; }
+  // the version number, followed by "(beta)" if it's a beta
+  std::wstring getName() const;
+};
 
-  yloader::Version getVersion() const { return version; }
+// The versions that the user doesn't want to hear about at startup. Each one is
+// skipped by itself, older and newer versions are still offered.
+class SkippedVersions {
+ private:
+  std::set<std::wstring> m_versions;
 
-  yloader::StringPtr getDownloadUrl() const { return downloadUrl; }
+ public:
+  SkippedVersions() {}
+  // from the text returned by toString, ignores what is not a version
+  explicit SkippedVersions(const std::wstring& versions);
 
-  bool hasDescription() const { return description && !description->empty(); }
+  bool contains(const yloader::Version& version) const;
+  void set(const yloader::Version& version, bool skip);
 
-  static const VersionInfo CURRENT_VERSION_INFO;
+  std::wstring toString() const;
+};
+
+class AvailableVersions {
+ private:
+  std::vector<VersionInfo> m_versions;
+
+ public:
+  // From the content of the update file. Leaves out the entries without a valid
+  // version, throws std::exception if the content is something else.
+  explicit AvailableVersions(const std::string& content);
+
+  // the newest version to offer to somebody who has the current one, null if
+  // there is none
+  const VersionInfo* newest(const yloader::Version& current, bool includeBetas,
+                            const SkippedVersions& skipped = SkippedVersions()) const;
 };
 
 class UpdaterHandler {
@@ -56,34 +120,30 @@ class UpdaterHandler {
   virtual ~UpdaterHandler() {}
 
   virtual void checkingForUpdate() = 0;
-  virtual void updateAvailable() = 0;
-  virtual void noUpdateAvailable() = 0;
+  // the available versions are known
+  virtual void updateChecked() = 0;
   virtual void updateError(const std::wstring& error) = 0;
 };
 
 class Updater : public yloader::Thread {
  private:
-  std::shared_ptr<VersionInfo> m_updateInfo;
-  std::wstring m_lastError;
+  std::shared_ptr<const AvailableVersions> m_versions;
   mutable std::mutex m_mutex;
   UpdaterHandler& m_handler;
   std::wstring m_updateHostName;
   std::wstring m_updateDirectory;
 
+  std::string download() const;
+
  public:
+  // uses https, unless the host name starts with http://
   Updater(UpdaterHandler& handler, const std::wstring& lang, const StringSettable& hostName, const StringSettable& updateDirectory);
   virtual ~Updater();
 
-  std::shared_ptr<VersionInfo> getUpdateInfo() {
+  // null until a check succeeds
+  std::shared_ptr<const AvailableVersions> getVersions() const {
     std::scoped_lock lock(m_mutex);
-    return m_updateInfo;
-  }
-
-  bool hasUpdate();
-
-  yloader::Version getVersion() const {
-    std::scoped_lock lock(m_mutex);
-    return m_updateInfo ? m_updateInfo->getVersion() : yloader::Version();
+    return m_versions;
   }
 
   void run(ThreadContext* context) override;

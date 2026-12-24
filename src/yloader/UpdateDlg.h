@@ -78,4 +78,5 @@ class CUpdateDlg : public CDialogEx {
   CFontStatic m_labelNewVersion;
   CFontStatic m_labelDescription;
   CString m_updateUrl;
+  CString m_betaNote;
 };

@@ -124,14 +124,18 @@ class ConsoleUpdaterHandler : public UpdaterHandler {
     printLine(L"------ Checking for update ------");
   }
 
-  virtual void updateAvailable() {
-    printLine(L"Your version: " + Version::CURRENT.toString() + L", released on " + VersionInfo().getReleaseDate()->to_simple_string());
-    printLine(L"New version available: " + m_updater.getVersion().toString() + L", released on " + m_updater.getUpdateInfo()->getReleaseDate()->to_simple_string());
-    printLine(L"Go to " + *m_updater.getUpdateInfo()->getDownloadUrl() + L" to download new version");
-  }
-
-  virtual void noUpdateAvailable() {
-    printLine(L"No new version available");
+  virtual void updateChecked() {
+    const auto versions = m_updater.getVersions();
+    const VersionInfo* newest = versions->newest(Version::CURRENT, true);
+    if (newest) {
+      printLine(L"Your version: " + Version::CURRENT.toString() + L", released on " + VersionInfo::getCurrentBuildInfo()->to_simple_string());
+      printLine(L"New version available: " + newest->getName() +
+        (newest->getReleaseDate() ? L", released on " + newest->getReleaseDate()->to_simple_string() : L""));
+      printLine(L"Go to " + newest->getDownloadUrl() + L" to download new version");
+    }
+    else {
+      printLine(L"No new version available");
+    }
   }
 
   virtual void updateError(const std::wstring& error) {

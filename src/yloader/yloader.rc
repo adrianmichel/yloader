@@ -555,6 +555,7 @@ BEGIN
     LTEXT           "Current version: ",IDC_STATIC_CURRENT_VERSION,10,7,66,8
     LTEXT           "New version:",IDC_STATIC_NEW_VERSION,10,19,66,8
     LTEXT           "Description",IDC_STATIC_DESCRIPTION,10,36,59,8
+    LTEXT           "",IDC_STATIC_BETA_NOTE,87,36,215,8
     CONTROL         "http://www.yloader.com",IDC_MFCLINK_UPDATE_LINK,"MfcLink",WS_TABSTOP,7,138,295,14
 END
 

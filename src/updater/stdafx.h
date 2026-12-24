@@ -37,6 +37,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <httprequest.h>
 
+#include <log.h>
 #include <misc.h>
 #include <versionno.h>
 #include <nlohmann/json.hpp>
