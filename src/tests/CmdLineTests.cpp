@@ -124,5 +124,23 @@ namespace tests
 			Assert::IsTrue(cl4.waitWhenRefused().isSet());
 			Assert::IsFalse(cl4.waitWhenRefused());
 		}
+
+		// this one has no short name
+		TEST_METHOD(IncludeBetasTest) {
+			// not on the cl, so the default is used
+			CmdLine cl1(L"");
+			Assert::IsFalse(cl1.includeBetas().isSet());
+			Assert::IsTrue(cl1.get<bool>(&CmdLine::includeBetas, DEFAULT_INCLUDE_BETAS));
+
+			// needs an argument
+			Assert::ExpectException< CmdLineException >([]() { CmdLine cl2(lopt(INCLUDE_BETAS)); });
+
+			CmdLine cl3(larg(INCLUDE_BETAS, L"1"));
+			Assert::IsTrue(cl3.includeBetas());
+
+			CmdLine cl4(larg(INCLUDE_BETAS, L"0"));
+			Assert::IsTrue(cl4.includeBetas().isSet());
+			Assert::IsFalse(cl4.includeBetas());
+		}
 	};
 }

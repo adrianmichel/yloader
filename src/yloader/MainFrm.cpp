@@ -336,7 +336,7 @@ constexpr auto UPDATE_ERROR = L"Update error: ";
 
 afx_msg LRESULT CMainFrame::OnYmUpdateChecked(WPARAM wParam, LPARAM lParam) {
   const auto versions = m_updater->getVersions();
-  const VersionInfo* newest = versions->newest(Version::CURRENT, true);
+  const VersionInfo* newest = versions->newest(Version::CURRENT, getView()->includeBetas());
 
   if (newest) {
     m_wndStatusBar.SetPaneText(0, (L"New version available: "s + newest->getName()).c_str());

@@ -114,10 +114,11 @@ class ConsoleStatistics : public Statistics {
 class ConsoleUpdaterHandler : public UpdaterHandler {
  private:
   Updater m_updater;
+  const bool m_includeBetas;
 
  public:
-  ConsoleUpdaterHandler(const StringSettable& alternateHost, const StringSettable& alternateUpdateDirectory)
-      : m_updater(*this, L"en_us", alternateHost, alternateUpdateDirectory) {
+  ConsoleUpdaterHandler(const StringSettable& alternateHost, const StringSettable& alternateUpdateDirectory, bool includeBetas)
+      : m_updater(*this, L"en_us", alternateHost, alternateUpdateDirectory), m_includeBetas(includeBetas) {
   }
 
   virtual void checkingForUpdate() {
@@ -126,7 +127,7 @@ class ConsoleUpdaterHandler : public UpdaterHandler {
 
   virtual void updateChecked() {
     const auto versions = m_updater.getVersions();
-    const VersionInfo* newest = versions->newest(Version::CURRENT, true);
+    const VersionInfo* newest = versions->newest(Version::CURRENT, m_includeBetas);
     if (newest) {
       printLine(L"Your version: " + Version::CURRENT.toString() + L", released on " + VersionInfo::getCurrentBuildInfo()->to_simple_string());
       printLine(L"New version available: " + newest->getName() +
@@ -163,7 +164,8 @@ int _tmain(int argc, _TCHAR* argv[]) {
 
     if (!cmdLine->help()) {
       if (!cmdLine->doNotCheckForUpdate()) {
-        ConsoleUpdaterHandler handler(cmdLine->alternateUpdateHostName(), cmdLine->alternateUpdateDirectory());
+        ConsoleUpdaterHandler handler(cmdLine->alternateUpdateHostName(), cmdLine->alternateUpdateDirectory(),
+          cmdLine->get< bool >(&CmdLine::includeBetas, DEFAULT_INCLUDE_BETAS));
 
         handler.start();
       }

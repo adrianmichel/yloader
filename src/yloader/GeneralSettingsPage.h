@@ -26,7 +26,7 @@ class CGeneralSettings : public CPropertyPage, public Okable {
   CGeneralSettings(CWnd* pParent = NULL);  // standard constructor
   virtual ~CGeneralSettings();
 
-  void init(bool autoStartDownloading, bool checkForUpdatesAtStartup,
+  void init(bool autoStartDownloading, bool checkForUpdatesAtStartup, bool includeBetas,
             bool minimizeToTray, UINT threads,
             const std::wstring& proxyServerAddress,
             const std::wstring& proxyServerUserName,
@@ -35,6 +35,7 @@ class CGeneralSettings : public CPropertyPage, public Okable {
             bool dontReloadOldDataInUpdateMode, bool waitWhenRefused) {
     m_autoStartDownloading = autoStartDownloading;
     m_checkForUpdatesAtStartupValue = checkForUpdatesAtStartup;
+    m_includeBetas = includeBetas;
     m_threadsValue = threads;
     m_minimizeToTrayValue = minimizeToTray;
     m_proxyServerAddress = proxyServerAddress.c_str();
@@ -55,6 +56,7 @@ class CGeneralSettings : public CPropertyPage, public Okable {
   bool checkForUpdatesAtStartup() const {
     return m_checkForUpdatesAtStartupValue != 0;
   }
+  bool includeBetas() const { return m_includeBetas != 0; }
   UINT threads() const { return m_threadsValue; }
   bool minimizeToTray() const { return m_minimizeToTrayValue != 0; }
   std::wstring proxyServerAddress() const {
@@ -125,6 +127,7 @@ class CGeneralSettings : public CPropertyPage, public Okable {
 
   BOOL m_dontReloadOldDataInUpdateModeBool;
   BOOL m_waitWhenRefused;
+  BOOL m_includeBetas;
 
  public:
   virtual BOOL OnInitDialog();

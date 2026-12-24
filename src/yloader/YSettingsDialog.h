@@ -33,7 +33,7 @@ class YSettingsDialog : public CSettingsDialog {
       const yloader::UniqueId* selectedDataSourcePlugin,
       bool addSymbolsToColumn, unsigned int columnNumber,
       const std::wstring& prependToFileName,
-      const std::wstring& appendToFileName, bool checkForUpdatesAtStartup,
+      const std::wstring& appendToFileName, bool checkForUpdatesAtStartup, bool includeBetas,
       const std::wstring& fileNameExtension, const std::wstring& logFile,
       UINT threads, bool appendToLog, bool padDate, int dateFormat,
       const std::wstring& fieldSeparator, bool sortBarsInAscendingOrder,
@@ -70,6 +70,7 @@ class YSettingsDialog : public CSettingsDialog {
   bool checkForUpdatesAtStartup() const {
     return m_gs->checkForUpdatesAtStartup();
   }
+  bool includeBetas() const { return m_gs->includeBetas(); }
   UINT threads() const {
     return (!_disableExtraFeatures) ? m_gs->threads() : 1;
   }

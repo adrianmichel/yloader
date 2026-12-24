@@ -87,6 +87,7 @@ constexpr const wchar_t* PROGRESS[] = { L"progress", L"R", L"download progress m
 constexpr const wchar_t* SORT_BARS_ASCENDING[] = { L"sortascending", L"S", L"sort bars - 0 descending (recent bars at the top), 1 ascending (recent bars at the bottom)" };
 constexpr const wchar_t* APPEND_TO_LOG[] = { L"appendtolog", L"T", L"append new log content to the existing log file - 0 to clear log each time, 1 to append to existing log" };
 constexpr const wchar_t* DO_NOT_CHECK_FOR_UPDATE[] = { L"donotcheckforupdate", L"Q", L"do not check for YLoader update at startup, by default will check if there is an update (only in console version)" };
+constexpr const wchar_t* INCLUDE_BETAS[] = { L"includebetas", L"", L"beta versions when checking for a YLoader update - 0 to leave them out, 1 to include them" };
 constexpr const wchar_t* HANDLING_VOLUME_0[] = { L"volume0handling", L"V", L"zero volume handling mode - 0 to treat as valid data, 1 to treat as invalid data" };
 constexpr const wchar_t* HANDLING_MISSING_PRICES[] = { L"missingpriceshandling", L"W", L"missing prices handling mode - 0 to save missing prices as 0, 1 to skip bars with missing prices" };
 constexpr const wchar_t* WAIT_WHEN_REFUSED[] = { L"waitwhenrefused", L"", L"handling of a data source that refuses requests - 0 to try again a few times quickly, 1 to wait longer before trying again, up to a few minutes" };
@@ -188,6 +189,7 @@ class CmdLine {
   BoolSettable m_ignoreErrorSymbolsList;
   StringSettable m_ignoreSymbolsList;
   BoolSettable m_doNotCheckForUpdate;
+  BoolSettable m_includeBetas;
   StringSettable m_alternateUpdateHost;
   StringSettable m_alternateUpdateDirectory;
   StrVectorSettable m_mapCharacters;
@@ -297,6 +299,7 @@ public:
   const StringSettable& alternateUpdateDirectory() const { return m_alternateUpdateDirectory; }
 
   bool doNotCheckForUpdate() const { return m_doNotCheckForUpdate; }
+  const BoolSettable& includeBetas() const { return m_includeBetas; }
   const StrVectorSettable& mapCharacters() const { return m_mapCharacters; }
   const IntSettable& fixedDecimalsCount() const { return m_fixedDecimalsCount; }
   const StringSettable& decimalSeparator() const { return m_decimalSeparator; }

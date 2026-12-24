@@ -204,6 +204,7 @@ class CYLoaderView : public CFormView, public Refreshable {
   std::wstring m_prependToFileName;
   std::wstring m_appendToFileName;
   bool m_checkForUpdatesAtStartup;
+  bool m_includeBetas;
   std::wstring m_fileNameExtension;
   std::wstring m_logFile;
   UINT m_threads;
@@ -388,6 +389,10 @@ class CYLoaderView : public CFormView, public Refreshable {
   void setCheckForUpdatesAtStartup(bool checkForUpdatesAtStartup) {
     m_checkForUpdatesAtStartup = checkForUpdatesAtStartup;
   }
+
+  // whether to offer beta versions when checking for updates
+  bool includeBetas() const { return m_includeBetas; }
+  void setIncludeBetas(bool include) { m_includeBetas = include; }
 
   void setConnections(unsigned int connections) { m_threads = connections; }
 

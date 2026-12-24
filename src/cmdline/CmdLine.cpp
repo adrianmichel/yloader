@@ -196,6 +196,7 @@ void CmdLine::process(std::vector<std::string>& args){
     (fullName(DECIMAL_SEPARATOR).c_str(), po::value<string>(), description(DECIMAL_SEPARATOR).c_str())
     (fullName(FIXED_DECIMALS_COUNT).c_str(), po::value<int>(), description(FIXED_DECIMALS_COUNT).c_str())
     (fullName(DO_NOT_CHECK_FOR_UPDATE).c_str(), po::value<bool>()->default_value(DEFAULT_DO_NOT_CHECK_FOR_UPDATE)->implicit_value(true), description(DO_NOT_CHECK_FOR_UPDATE).c_str())
+    (fullName(INCLUDE_BETAS).c_str(), po::value<bool>(), description(INCLUDE_BETAS).c_str())
     (fullName(ALTERNATE_UPDATE_HOST).c_str(), po::value<string>())
     (fullName(ALTERNATE_UPDATE_DIRECTORY).c_str(),po::value<string>());
 
@@ -277,6 +278,7 @@ void CmdLine::process(std::vector<std::string>& args){
     so.set(FIXED_DECIMALS_COUNT, m_fixedDecimalsCount);
     so.set(DECIMAL_SEPARATOR, m_decimalSeparator);
     so.set(DO_NOT_CHECK_FOR_UPDATE, m_doNotCheckForUpdate);
+    so.set(INCLUDE_BETAS, m_includeBetas);
   }
   catch (const CmdLineException& e) {
     std::wstring newMessage(yloader::s2ws(e.what()));

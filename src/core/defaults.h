@@ -5,6 +5,7 @@
 // default value for various settings
 constexpr auto DEFAULT_AUTO_START = false;
 constexpr auto DEFAULT_CHECK_FOR_UPDATES_AT_STARTUP = true;
+constexpr auto DEFAULT_INCLUDE_BETAS = true;
 constexpr auto DEFAULT_PERIOD = Period::daily;
 constexpr auto DEFAULT_ADJUST = true;
 constexpr auto DEFAULT_ALL_AVAILABLE = false;
