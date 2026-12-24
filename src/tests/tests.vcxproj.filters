@@ -41,6 +41,9 @@
     <ClInclude Include="pch.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="testserver.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="yahooplugintest.h">
       <Filter>Header Files</Filter>
     </ClInclude>

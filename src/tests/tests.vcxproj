@@ -183,6 +183,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
+    <ClInclude Include="testserver.h" />
     <ClInclude Include="yahooplugintest.h" />
   </ItemGroup>
   <ItemGroup>

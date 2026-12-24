@@ -23,16 +23,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "pch.h"
 
-#include <winsock2.h>
-#include <atomic>
-#include <future>
+#include "testserver.h"
 #include <boost/algorithm/string.hpp>
 #include <httprequest.h>
 #include "yahooplugintest.h"
 
 #include "CppUnitTest.h"
-
-#pragma comment(lib, "ws2_32.lib")
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
@@ -43,82 +39,14 @@ namespace {
   bool contains(const std::string& str, const std::string& part) { return str.find(part) != std::string::npos; }
 
   // If authorization is not empty, it refuses the requests without that header
-  class TestProxy {
-   private:
-    SOCKET m_listener = INVALID_SOCKET;
-    unsigned short m_port = 0;
-    std::atomic<bool> m_stop = false;
-    std::future<std::string> m_firstRequest;
-
-    static std::string answer(SOCKET client, const std::string& authorization, const std::string& content) {
-      std::string request;
-      char buffer[1000];
-      int size = 0;
-      while (request.find("\r\n\r\n") == std::string::npos && (size = recv(client, buffer, sizeof(buffer), 0)) > 0) {
-        request.append(buffer, size);
-      }
-      const std::string response = contains(request, authorization)
-        ? "HTTP/1.1 200 OK\r\nContent-Length: " + std::to_string(content.length()) + "\r\nConnection: close\r\n\r\n" + content
-        : "HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=\"test\"\r\n"
-          "Content-Length: 0\r\nConnection: close\r\n\r\n";
-      send(client, response.c_str(), (int)response.length(), 0);
-      closesocket(client);
-      return request;
-    }
-
-    // Answers all the requests until stopped, because the plugin retries, and
-    // returns the first one
-    std::string run(const std::string& authorization, const std::string& content) {
-      std::string first;
-      while (!m_stop) {
-        fd_set sockets;
-        FD_ZERO(&sockets);
-        FD_SET(m_listener, &sockets);
-        timeval timeout = {0, 10000};
-        if (select(0, &sockets, 0, 0, &timeout) == 1) {
-          const std::string request = answer(accept(m_listener, 0, 0), authorization, content);
-          if (first.empty()) {
-            first = request;
-          }
-        }
-      }
-      return first;
-    }
-
+  class TestProxy : public TestServer {
    public:
-    TestProxy(const std::string& authorization = "", const std::string& content = "data") {
-      WSADATA data;
-      WSAStartup(MAKEWORD(2, 2), &data);
-
-      m_listener = socket(AF_INET, SOCK_STREAM, 0);
-      sockaddr_in address = {};
-      address.sin_family = AF_INET;
-      address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-      int length = sizeof(address);
-      bind(m_listener, (sockaddr*)&address, length);
-      listen(m_listener, 5);
-      getsockname(m_listener, (sockaddr*)&address, &length);
-      m_port = ntohs(address.sin_port);
-
-      m_firstRequest = std::async(std::launch::async, &TestProxy::run, this, authorization, content);
-    }
-
-    ~TestProxy() {
-      m_stop = true;
-      if (m_firstRequest.valid()) {
-        m_firstRequest.wait();
-      }
-      closesocket(m_listener);
-      WSACleanup();
-    }
-
-    std::wstring address() const { return L"127.0.0.1:" + std::to_wstring(m_port); }
-
-    // stops the proxy, and returns the first request, empty if there was none
-    std::string request() {
-      m_stop = true;
-      return m_firstRequest.get();
-    }
+    TestProxy(const std::string& authorization = "", const std::string& content = "data")
+        : TestServer([=](const std::string& request) {
+            return contains(request, authorization)
+              ? response("200 OK", "", content)
+              : response("407 Proxy Authentication Required", "Proxy-Authenticate: Basic realm=\"test\"\r\n");
+          }) {}
   };
 
   // returns the request received by the proxy
