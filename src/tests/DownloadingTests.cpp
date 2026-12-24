@@ -103,13 +103,26 @@ namespace {
 
 // only the Debug plugin can use a test server
 #ifdef _DEBUG
-  // Refuses the symbols ERR401 and ERR429, and has no data for the others
+  // Has an error for most symbols, and no data for the others
   std::string refuse(const std::string& request) {
     if (request.find("/ERR401?") != std::string::npos) {
       return TestServer::response("401 Unauthorized");
     }
     if (request.find("/ERR429?") != std::string::npos) {
       return TestServer::response("429 Too Many Requests");
+    }
+    if (request.find("/ERR500?") != std::string::npos) {
+      return TestServer::response("500 Internal Server Error");
+    }
+    if (request.find("/UNREADABLE?") != std::string::npos) {
+      return TestServer::response("200 OK", "", "<html></html>");
+    }
+    if (request.find("/DROPPED?") != std::string::npos) {
+      return "";
+    }
+    if (request.find("/CUTOFF?") != std::string::npos) {
+      // much less than the server says it sends
+      return "HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\n{";
     }
     return TestServer::response("404 Not Found");
   }
@@ -224,6 +237,16 @@ TEST_CLASS(DownloadingTests) {
     Assert::AreEqual(L"nodata"s, session.errorSymbols());
   }
 
+  TEST_METHOD(SymbolsWithALostConnectionAreNotErrorSymbols) {
+    YahooSession session({L"DROPPED", L"CUTOFF", L"NODATA"}, true);
+    Assert::AreEqual(L"nodata"s, session.errorSymbols());
+  }
+
+  TEST_METHOD(SymbolsWithAServerErrorOrUnreadableDataAreNotErrorSymbols) {
+    YahooSession session({L"ERR500", L"UNREADABLE", L"NODATA"}, true);
+    Assert::AreEqual(L"nodata"s, session.errorSymbols());
+  }
+
   TEST_METHOD(CanceledSymbolsAreNotErrorSymbols) {
     YahooSession session({L"ERR401"}, true);
     Assert::IsTrue(waitUntil([&] { return session.server().count() > 0; }));
@@ -233,9 +256,9 @@ TEST_CLASS(DownloadingTests) {
     Assert::IsTrue(session.server().count() < 5, L"not canceled");
   }
 
-  TEST_METHOD(RefusedSymbolsAreErrorSymbolsIfNotIgnored) {
-    YahooSession session({L"ERR401", L"ERR429", L"NODATA"}, false);
-    Assert::AreEqual(L"err401 err429 nodata"s, session.errorSymbols());
+  TEST_METHOD(AllFailedSymbolsAreErrorSymbolsIfNotIgnored) {
+    YahooSession session({L"ERR401", L"DROPPED", L"UNREADABLE", L"NODATA"}, false);
+    Assert::AreEqual(L"dropped err401 nodata unreadable"s, session.errorSymbols());
   }
 #endif
 };
