@@ -211,6 +211,12 @@ YDSPLUGIN_API const TCHAR* getData(const TCHAR* symbol, const TCHAR* startDate,
                          period, !testServer().empty());
 
     if (req.run()) {
+      if (req.response()->empty()) {
+        // the server closed the connection without answering
+        LOG(log_error, L"empty answer");
+        str = std::make_shared<std::wstring>(L"No answer from the server");
+        return AttemptResult::other_error;
+      }
       LOG(log_info, L"Request succeeded");
       str = yloader::removeLines(*req.response(), 1, L"\n" );
       return AttemptResult::ok;
