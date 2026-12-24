@@ -23,16 +23,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "pch.h"
 
-#include <winsock2.h>
-#include <atomic>
-#include <future>
+#include "testserver.h"
 #include <boost/algorithm/string.hpp>
 #include <httprequest.h>
 #include "yahooplugintest.h"
 
 #include "CppUnitTest.h"
-
-#pragma comment(lib, "ws2_32.lib")
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
@@ -43,82 +39,14 @@ namespace {
   bool contains(const std::string& str, const std::string& part) { return str.find(part) != std::string::npos; }
 
   // If authorization is not empty, it refuses the requests without that header
-  class TestProxy {
-   private:
-    SOCKET m_listener = INVALID_SOCKET;
-    unsigned short m_port = 0;
-    std::atomic<bool> m_stop = false;
-    std::future<std::string> m_firstRequest;
-
-    static std::string answer(SOCKET client, const std::string& authorization, const std::string& content) {
-      std::string request;
-      char buffer[1000];
-      int size = 0;
-      while (request.find("\r\n\r\n") == std::string::npos && (size = recv(client, buffer, sizeof(buffer), 0)) > 0) {
-        request.append(buffer, size);
-      }
-      const std::string response = contains(request, authorization)
-        ? "HTTP/1.1 200 OK\r\nContent-Length: " + std::to_string(content.length()) + "\r\nConnection: close\r\n\r\n" + content
-        : "HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm=\"test\"\r\n"
-          "Content-Length: 0\r\nConnection: close\r\n\r\n";
-      send(client, response.c_str(), (int)response.length(), 0);
-      closesocket(client);
-      return request;
-    }
-
-    // Answers all the requests until stopped, because the plugin retries, and
-    // returns the first one
-    std::string run(const std::string& authorization, const std::string& content) {
-      std::string first;
-      while (!m_stop) {
-        fd_set sockets;
-        FD_ZERO(&sockets);
-        FD_SET(m_listener, &sockets);
-        timeval timeout = {0, 10000};
-        if (select(0, &sockets, 0, 0, &timeout) == 1) {
-          const std::string request = answer(accept(m_listener, 0, 0), authorization, content);
-          if (first.empty()) {
-            first = request;
-          }
-        }
-      }
-      return first;
-    }
-
+  class TestProxy : public TestServer {
    public:
-    TestProxy(const std::string& authorization = "", const std::string& content = "data") {
-      WSADATA data;
-      WSAStartup(MAKEWORD(2, 2), &data);
-
-      m_listener = socket(AF_INET, SOCK_STREAM, 0);
-      sockaddr_in address = {};
-      address.sin_family = AF_INET;
-      address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-      int length = sizeof(address);
-      bind(m_listener, (sockaddr*)&address, length);
-      listen(m_listener, 5);
-      getsockname(m_listener, (sockaddr*)&address, &length);
-      m_port = ntohs(address.sin_port);
-
-      m_firstRequest = std::async(std::launch::async, &TestProxy::run, this, authorization, content);
-    }
-
-    ~TestProxy() {
-      m_stop = true;
-      if (m_firstRequest.valid()) {
-        m_firstRequest.wait();
-      }
-      closesocket(m_listener);
-      WSACleanup();
-    }
-
-    std::wstring address() const { return L"127.0.0.1:" + std::to_wstring(m_port); }
-
-    // stops the proxy, and returns the first request, empty if there was none
-    std::string request() {
-      m_stop = true;
-      return m_firstRequest.get();
-    }
+    TestProxy(const std::string& authorization = "", const std::string& content = "data")
+        : TestServer([=](const std::string& request) {
+            return contains(request, authorization)
+              ? response("200 OK", "", content)
+              : response("407 Proxy Authentication Required", "Proxy-Authenticate: Basic realm=\"test\"\r\n");
+          }) {}
   };
 
   // returns the request received by the proxy
@@ -146,9 +74,34 @@ namespace {
       return 0;
     }
     catch (const InternetException& e) {
-      Assert::IsTrue(e.errorType() == InternetException::HTTP_RESPONSE_ERROR);
+      Assert::IsTrue(e.errorType() == InternetException::PROXY_ERROR);
       return e.httpResponseCode();
     }
+  }
+
+  // an https download that fails, returns the error
+  InternetException failedHttpsDownload(const std::wstring& proxyAddress, const std::wstring& password) {
+    CurlHTTPRequest request(L"server.test", false);
+    try {
+      request.get(L"/prices", L"", L"", proxyAddress, L"user", password, 5);
+    }
+    catch (const InternetException& e) {
+      return e;
+    }
+    Assert::Fail(L"no error");
+  }
+
+  // an address where nothing listens
+  std::wstring closedAddress() { return TestProxy().address(); }
+
+  // returns the error of a download with the Yahoo plugin that fails because of
+  // the proxy
+  std::wstring yahooPluginError() {
+    bool error = false;
+    YPluginString data(yahooPlugin()->getData(L"MSFT", yloader::DateRange(), daily, true, error), yahooPlugin().get());
+    Assert::IsTrue(error);
+    Assert::IsFalse(yahooPlugin()->isSymbolError());
+    return data.to_wstring();
   }
 
   // The settings of the plugin are shared by all the tests, so this clears them
@@ -211,6 +164,37 @@ namespace tests
       const std::string received = proxy.request();
       Assert::IsTrue(contains(received, "CONNECT server.test:443 HTTP/1.1\r\n"));
       Assert::IsTrue(contains(received, USER_AUTHORIZATION));
+    }
+
+    TEST_METHOD(HttpsIsRefusedWithAWrongPassword) {
+      TestProxy proxy(USER_AUTHORIZATION);
+      const InternetException error = failedHttpsDownload(proxy.address(), L"wrong");
+      Assert::IsTrue(error.errorType() == InternetException::PROXY_ERROR);
+      Assert::AreEqual(407u, error.httpResponseCode());
+    }
+
+    TEST_METHOD(ReportsAProxyThatIsNotRunning) {
+      const InternetException error = failedHttpsDownload(closedAddress(), L"secret");
+      Assert::IsTrue(error.errorType() == InternetException::PROXY_ERROR);
+      Assert::AreEqual(0u, error.httpResponseCode());
+    }
+
+    // the proxy works, but it can't connect to the server
+    TEST_METHOD(AServerThatIsNotRunningIsNotAProxyError) {
+      TestServer proxy([](const std::string&) { return TestServer::response("502 Bad Gateway"); });
+      Assert::IsFalse(failedHttpsDownload(proxy.address(), L"secret").errorType() == InternetException::PROXY_ERROR);
+    }
+
+    TEST_METHOD(YahooPluginStopsAfterAWrongPassword) {
+      TestProxy proxy(USER_AUTHORIZATION);
+      PluginSettings settings(proxy.address(), L"user", L"wrong");
+      Assert::AreEqual(L"The proxy server refused the user name or password (error 407), check them in the settings"s, yahooPluginError());
+      Assert::AreEqual(1, proxy.count());
+    }
+
+    TEST_METHOD(YahooPluginStopsIfTheProxyIsNotRunning) {
+      PluginSettings settings(closedAddress(), L"user", L"secret");
+      Assert::AreEqual(L"Can't connect to the proxy server, check its address in the settings"s, yahooPluginError());
     }
 
 // only the Debug plugin can use a test server

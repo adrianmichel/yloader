@@ -28,6 +28,7 @@ enum class AttemptResult {
   no_data,            // 404
   unauthorized,       // 401
   too_many_requests,  // 429
+  proxy_error,        // no connection to the proxy, or 407
   canceled,
   other_error
 };
@@ -35,8 +36,9 @@ enum class AttemptResult {
 // Decides if and when to try again after a failed download. One object is
 // shared by all the connections.
 //
-// Normally all the errors are retried a few times after a short wait. If set to
-// wait when refused:
+// Normally the errors are retried a few times after a short wait, except
+// proxy_error, because the proxy settings are still wrong the next time. If set
+// to wait when refused:
 //  - too_many_requests pauses all the connections. The pauses get longer until
 //    a request is answered. After the longest one, the downloads fail without
 //    waiting, until a request is answered again.
@@ -155,7 +157,7 @@ class DownloadRetries {
         return result;
       }
 
-      if (result == AttemptResult::canceled) {
+      if (result == AttemptResult::canceled || result == AttemptResult::proxy_error) {
         return result;
       }
 

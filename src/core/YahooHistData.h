@@ -189,18 +189,19 @@ class WriteFileSymbolsList : public SymbolsList {
  public:
   WriteFileSymbolsList(const std::wstring& fileName) : m_fileName(fileName) {}
 
+  // returns false if the file can't be written, for example if its folder
+  // doesn't exist
   bool write(bool append = false) {
-    yloader::SpecialFileWrite file(m_fileName, append);
+    try {
+      yloader::SpecialFileWrite file(m_fileName, append);
 
-    std::wofstream& ofs(file);
-
-    if (ofs) {
-      for (auto symbol : *this) {
+      std::wofstream& ofs(file);
+      for (const auto& symbol : *this) {
         ofs << symbol << L"\n";
       }
-      return true;
+      return ofs.flush().good();
     }
-    else {
+    catch (const yloader::SpecialFileException&) {
       return false;
     }
   }
@@ -274,7 +275,10 @@ class YahooHistData : public yloader::Thread {
       return ypd;
     }
     catch (const PriceDataException& e) {
-      if (m_errorSymbolsList != 0) {
+      // The next sessions skip the symbols in the file, so leave out those that
+      // could work next time. If they don't skip them, the file is only a list
+      // of the failed downloads, so it gets them all.
+      if (m_errorSymbolsList != 0 && (e.symbolError() || !m_dataParams.ignoreErrorSymbolsList())) {
         m_errorSymbolsList->add(symbol);
       }
       throw YahooErrorException(e.message());

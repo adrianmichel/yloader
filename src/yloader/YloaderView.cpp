@@ -771,14 +771,19 @@ void CYLoaderView::OnTimer(UINT_PTR nIDEvent) {
         m_sessionStatusCtrl.SetWindowText(L"Completed");
       }
 
+      // First, because the timer goes on while the message below is showing
+      m_downloading.reset();
+
       // todo: write errors if session cancelled? Do write for now
-      if (hasErrorSymbolsListFile()) {
-        if (!m_errorSymbolsListFile->write(m_appendToErrorSymbolsList)) {
-          AfxMessageBox(L"Couldn't write the error symbols list file");
+      if (m_errorSymbolsListFile && !m_errorSymbolsListFile->write(m_appendToErrorSymbolsList)) {
+        LOG(log_error, L"Couldn't write the error symbols file: ", m_errorSymbolsList);
+        // if YLoader exits by itself, there may be nobody to close the message
+        if (!m_autoExit) {
+          const std::wstring message = L"Couldn't write the error symbols file \"" + m_errorSymbolsList +
+            L"\". Check that the folder exists and that the file can be changed.";
+          AfxMessageBox(message.c_str(), MB_OK | MB_ICONEXCLAMATION);
         }
       }
-
-      m_downloading.reset();
 
       if (!m_logFile.empty() && m_log.get() != 0) {
         m_log->setStatistics(m_statistics, canceled);

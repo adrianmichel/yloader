@@ -32,6 +32,7 @@ constexpr auto SET_PROXY_SERVER_USER_NAME = L"setProxyServerUserName";
 constexpr auto SET_PROXY_SERVER_PASSWORD = L"setProxyServerPassword";
 constexpr auto SET_HTTP_REQUEST_TIMEOUT = L"setHTTPRequestTimeout";
 constexpr auto SET_WAIT_WHEN_REFUSED = L"setWaitWhenRefused";
+constexpr auto IS_SYMBOL_ERROR = L"isSymbolError";
 constexpr auto GET_ASCENDING_SORT_NAME = L"getAscendingSort";
 constexpr auto FREE_STRING_NAME = L"freeString";
 constexpr auto GET_ID_NAME = L"getId";
@@ -197,6 +198,13 @@ try
   }
   catch (const HInstanceMethodException&) {
     LOG(log_debug, __super::path(), L", no optional function \"", SET_WAIT_WHEN_REFUSED, L"\"");
+  }
+
+  try {
+    m_isSymbolError = reinterpret_cast<GetBoolProc>(__super::getProcAddress(IS_SYMBOL_ERROR));
+  }
+  catch (const HInstanceMethodException&) {
+    LOG(log_debug, __super::path(), L", no optional function \"", IS_SYMBOL_ERROR, L"\"");
   }
 }
 catch (const HInstanceMethodException& e) {

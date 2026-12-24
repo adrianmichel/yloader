@@ -31,7 +31,7 @@
 	<li><b>IP address/name and port number - </b>the IP address or name that 
 	identifies the proxy server on the network, and the TCP port number on which 
 	this proxy server is listening for connections. The address and port number 
-	are separated by &quot;:&quot;. If this field is left blanc, no proxy server will be 
+	are separated by &quot;:&quot;. If this field is left blank, no proxy server will be 
 	used. Consult your network administrator or proxy server documentation for 
 	the exact configuration. Examples: 127.0.0.1:8118 (this is the local 
 	computer, port 8118), ourproxyserver:4444 (a proxy server with the name 
@@ -40,6 +40,14 @@
 	authentication</li>
 	<li><b>Password - </b>enter the password if the proxy server requires 
 	authentication</li>
+	</ul>
+	<p>There are no command line options for the proxy server. YLoader uses 
+	these saved settings when it is started from the command line too.</p>
+	<p>If YLoader can't connect to the proxy server, or the proxy server refuses 
+	the user name or password (error 407), the symbol fails without trying again, 
+	and the log shows which of the two happened. It can take a few seconds to find 
+	out that there is no proxy server at an address, or about 20 if nothing 
+	answers there.</p>
 	</li>
 	<li><b>Open data file with </b>- enter or browse to the application name you 
 	want to use when opening data files directly from YLoader. If this field is 

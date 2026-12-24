@@ -83,6 +83,10 @@ YDSPLUGIN_API void setHTTPRequestTimeout(unsigned int);
 // Optional, called before each session. If true, getData should wait and try
 // again when the server refuses requests, until cancelData is called.
 YDSPLUGIN_API void setWaitWhenRefused(bool wait);
+// Optional, called after getData returns an error, on the same thread. Should
+// return false if the error is not about that symbol, for example if the server
+// refuses all the requests.
+YDSPLUGIN_API bool isSymbolError();
 
 // this is usually the company name
 YDSPLUGIN_API const TCHAR* getSymbolLongName(const TCHAR* symbol);

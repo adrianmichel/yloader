@@ -125,6 +125,7 @@ private:
   const Period m_period;
   std::wstring m_error;
   unsigned int m_httpError;
+  bool m_proxyError;
   static Requests m_requests;
   bool m_canceled;
   StringPtr m_response;
@@ -162,6 +163,8 @@ private:
   const std::wstring& error() const { return m_error; }
   // the HTTP status if the server answered with an error, 0 otherwise
   unsigned int httpError() const { return m_httpError; }
+  // true if the request failed because of the proxy
+  bool proxyError() const { return m_proxyError; }
 
   ~Request() {
     m_requests.remove(m_id);

@@ -121,6 +121,23 @@ void CurlHTTPRequest::setVerify() {
   }
 }
 
+void CurlHTTPRequest::checkProxy(unsigned int res, bool hasProxy) {
+  // For https the proxy first answers a request to connect to the server
+  long connectCode = 0;
+  long responseCode = 0;
+  curl_easy_getinfo(m_curl, CURLINFO_HTTP_CONNECTCODE, &connectCode);
+  curl_easy_getinfo(m_curl, CURLINFO_RESPONSE_CODE, &responseCode);
+
+  if (connectCode == 407 || responseCode == 407) {
+    throw InternetException(InternetException::PROXY_ERROR, 407);
+  }
+
+  // If the proxy answered, it's the server that can't be reached
+  if (hasProxy && (res == CURLE_COULDNT_RESOLVE_PROXY || (res == CURLE_COULDNT_CONNECT && connectCode == 0))) {
+    throw InternetException(InternetException::PROXY_ERROR);
+  }
+}
+
 std::wstring HTTPRequestBase::url(const std::wstring& object) {
   return protocol() + L"://" + getServerName() + object;
 }
@@ -256,7 +273,10 @@ std::shared_ptr<std::string> CurlHTTPRequest::get(const std::wstring& object, co
 
   handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_USERAGENT, yloader::ws2s(userAgent).c_str()), "curl_easy_setopt( CURLOPT_USERAGENT )");
   handleCurlResult(curl_easy_setopt(m_curl, CURLOPT_COOKIE, yloader::ws2s(cookie).c_str()), "curl_easy_setopt( CURLOPT_COOKIE )");
-  handleCurlResult(curl_easy_perform(m_curl), "curl_easy_perform");
+
+  const CURLcode result = curl_easy_perform(m_curl);
+  checkProxy(result, !proxyServerAddress.empty());
+  handleCurlResult(result, "curl_easy_perform");
 
   long responseCode;
 

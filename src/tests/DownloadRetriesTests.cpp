@@ -83,6 +83,11 @@ namespace tests
       check(retries, {canceled}, canceled, 1);
     }
 
+    TEST_METHOD(ProxyErrorsAreNotRetried) {
+      DownloadRetries retries(1ms, {}, {});
+      check(retries, {proxy_error}, proxy_error, 1);
+    }
+
     TEST_METHOD(ErrorsAreRetried) {
       DownloadRetries retries(1ms, {}, {});
       for (AttemptResult error : {unauthorized, too_many_requests, other_error}) {

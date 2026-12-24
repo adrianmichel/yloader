@@ -159,6 +159,7 @@ class YDataSourcePlugin : public YPlugin {
   SetStringProc m_setProxyServerPassword;
   SetUIntProc m_setHTTPRequestTimeout;
   SetBoolProc m_setWaitWhenRefused = nullptr;  // optional
+  GetBoolProc m_isSymbolError = nullptr;       // optional
   GetIntProc m_retries;
   ParseLineProc m_parseLine;
 
@@ -193,6 +194,8 @@ class YDataSourcePlugin : public YPlugin {
       (*m_setWaitWhenRefused)(wait);
     }
   }
+  // call after getData returns an error, on the same thread
+  bool isSymbolError() const { return !m_isSymbolError || (*m_isSymbolError)(); }
   bool ascendingSort() const { return (*m_ascendingSort)(); }
   bool retries() const { return (*m_retries)(); }
   bool parseLine(const TCHAR* line, bool adjusted, DatasourceBar* bar) const {
