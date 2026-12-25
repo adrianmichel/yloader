@@ -498,6 +498,8 @@ MISC_API std::vector<std::string> cmdLineSplitter(const std::wstring& line);
 }  // end namespace yloader
 
 // class used by command line
+// An option that was not set reads as an empty text, an empty list, 0 or false.
+// Where the default is something else, use isSet or getValue with the default.
 template <class T> class Settable {
  private:
    std::optional< T > m_value;
@@ -507,7 +509,7 @@ template <class T> class Settable {
      : m_value(t) {
    }
   const Settable& operator=(const T& t) {
-    *m_value = t;
+    m_value = t;
 
     return *this;
   }
@@ -517,8 +519,11 @@ template <class T> class Settable {
   }
 
   bool isSet() const { return m_value.has_value(); }
-  const T& getValue() const { return *m_value; }
-  operator const T&() const { return *m_value; }
+  const T& getValue() const {
+    static const T unset{};
+    return getValue(unset);
+  }
+  operator const T&() const { return getValue(); }
   const T& getValue(const T& def) const { return isSet() ? *m_value : def; }
 };
 
