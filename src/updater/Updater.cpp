@@ -184,7 +184,9 @@ std::string Updater::download() {
   setRequest(&request);
   const std::shared_ptr<void> clearRequest(nullptr, [this](void*) { setRequest(nullptr); });
 
-  const auto content = request.get(m_updateDirectory + L"?" + getVersionQueryArgs(), L"", USER_AGENT, L"", L"", L"", UPDATE_TIMEOUT);
+  const ProxySettings proxy = getProxy();
+  const auto content = request.get(m_updateDirectory + L"?" + getVersionQueryArgs(), L"", USER_AGENT,
+    proxy.address, proxy.userName, proxy.password, UPDATE_TIMEOUT);
   return content ? *content : std::string();
 }
 

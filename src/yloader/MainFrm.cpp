@@ -326,7 +326,12 @@ void CMainFrame::OnUpdateSettings(CCmdUI* pCmdUI) {
 }
 
 void CMainFrame::OnUpdate() {
-  m_autoUpdating = false;
+  startUpdate(false);
+}
+
+void CMainFrame::startUpdate(bool autoUpdating) {
+  m_autoUpdating = autoUpdating;
+  m_updater->setProxy(getView()->proxySettings());
   m_updater->start();
 }
 
@@ -391,8 +396,7 @@ void CMainFrame::init(std::shared_ptr<Updater> updater) {
   m_updater = updater;
 
   if (getView()->checkForUpdatesAtStartup()) {
-    m_autoUpdating = true;
-    m_updater->start();
+    startUpdate(true);
   }
 }
 

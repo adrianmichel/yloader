@@ -185,6 +185,8 @@ class CMainFrame : public CFrameWndEx, Frame, public UpdaterHandler {
  private:
   bool m_autoUpdating;
 
+  void startUpdate(bool autoUpdating);
+
  public:
   afx_msg void OnHelpYgqdhome();
   afx_msg void OnHelpEmailygqdsupport();

@@ -129,9 +129,18 @@ class UpdaterHandler {
   virtual void updateError(const std::wstring& error) = 0;
 };
 
+// No proxy server if the address is empty
+struct ProxySettings {
+  std::wstring address;
+  std::wstring userName;
+  std::wstring password;
+};
+
 class Updater : public yloader::Thread {
  private:
+  // m_mutex is for these two
   std::shared_ptr<const AvailableVersions> m_versions;
+  ProxySettings m_proxy;
   mutable std::mutex m_mutex;
   UpdaterHandler& m_handler;
   std::wstring m_updateHostName;
@@ -142,6 +151,10 @@ class Updater : public yloader::Thread {
   bool m_stopped = false;
   CurlHTTPRequest* m_request = nullptr;  // null if there is none
 
+  ProxySettings getProxy() const {
+    std::scoped_lock lock(m_mutex);
+    return m_proxy;
+  }
   std::string download();
   void setRequest(CurlHTTPRequest* request);
   // calls the handler, unless stopped
@@ -167,6 +180,12 @@ class Updater : public yloader::Thread {
   std::shared_ptr<const AvailableVersions> getVersions() const {
     std::scoped_lock lock(m_mutex);
     return m_versions;
+  }
+
+  // for the checks that start after this
+  void setProxy(const ProxySettings& proxy) {
+    std::scoped_lock lock(m_mutex);
+    m_proxy = proxy;
   }
 
   void run(ThreadContext* context) override;
