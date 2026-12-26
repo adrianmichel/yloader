@@ -49,6 +49,51 @@ namespace tests
 			Assert::IsTrue(cl3.help());
 		}
 
+		// the console version reads these also if they are not on the cl
+		TEST_METHOD(UnsetOptionsAreEmptyTest) {
+			CmdLine cl(L"");
+
+			for (const StringSettable* option : { &cl.dataPath(), &cl.symbolsFileName(), &cl.dataSourcePlugin(), &cl.startDate(), &cl.endDate(),
+					&cl.logFile(), &cl.outputFile(), &cl.dataFileHeader(), &cl.errorSymbolsListFileName(), &cl.ignoreSymbolsList() }) {
+				Assert::IsFalse(option->isSet());
+				Assert::AreEqual(L"", option->getValue().c_str());
+				const std::wstring value(*option);
+				Assert::IsTrue(value.empty());
+			}
+
+			Assert::IsFalse(cl.mapCharacters().isSet());
+			Assert::IsTrue(cl.mapCharacters().getValue().empty());
+			Assert::AreEqual(0u, cl.symbolColumn());
+			Assert::IsFalse(cl.hasErrorSymbolsListFileName());
+			Assert::IsFalse(cl.help());
+			Assert::IsFalse(cl.doNotCheckForUpdate());
+		}
+
+		TEST_METHOD(UnsetOptionsUseTheDefaultTest) {
+			CmdLine cl(L"");
+			Assert::AreEqual((unsigned int)DEFAULT_THREADS, cl.get<unsigned int>(&CmdLine::connections, DEFAULT_THREADS));
+			Assert::AreEqual((unsigned int)DEFAULT_PROGRESS, cl.get<unsigned int>(&CmdLine::progress, DEFAULT_PROGRESS));
+			Assert::AreEqual(DEFAULT_DATE_SEPARATOR, cl.get<std::wstring>(&CmdLine::dateSeparator, DEFAULT_DATE_SEPARATOR).c_str());
+			Assert::AreEqual(DEFAULT_EXTENSION, cl.get<std::wstring>(&CmdLine::extension, DEFAULT_EXTENSION).c_str());
+			Assert::IsTrue(cl.get<bool>(&CmdLine::ignoreErrorSymbolsList, DEFAULT_IGNORE_ERROR_SYMBOLS_LIST));
+			Assert::AreEqual(L"default", cl.logFile().getValue(L"default").c_str());
+		}
+
+		TEST_METHOD(SettableTest) {
+			StringSettable option;
+			Assert::IsFalse(option.isSet());
+
+			option = L"text";
+			Assert::IsTrue(option.isSet());
+			Assert::AreEqual(L"text", option.getValue().c_str());
+			Assert::AreEqual(L"text", option.getValue(L"default").c_str());
+
+			// set, although it's the same as the value of an option that is not set
+			option.set(L"");
+			Assert::IsTrue(option.isSet());
+			Assert::AreEqual(L"", option.getValue(L"default").c_str());
+		}
+
 		TEST_METHOD(AutoStartTest) {
 			CmdLine cl1(L"");
 			Assert::IsFalse(cl1.autoStart().isSet());

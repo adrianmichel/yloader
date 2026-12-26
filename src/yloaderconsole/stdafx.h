@@ -45,7 +45,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <boost/make_shared.hpp>
 #include <boost/algorithm/string.hpp>
 
-#include <condition_variable>
 
 #include <nlohmann/json.hpp>
 
