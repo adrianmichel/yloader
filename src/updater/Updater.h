@@ -104,7 +104,8 @@ class AvailableVersions {
 
  public:
   // From the content of the update file. Leaves out the entries without a valid
-  // version, throws std::exception if the content is something else.
+  // version, throws std::exception if none is left or if the content is
+  // something else.
   explicit AvailableVersions(const std::string& content);
 
   // the newest version to offer to somebody who has the current one, null if

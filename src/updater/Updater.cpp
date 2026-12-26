@@ -123,6 +123,11 @@ AvailableVersions::AvailableVersions(const std::string& content) {
       }
     }
   }
+
+  // not the same as having the latest version
+  if (m_versions.empty()) {
+    throw std::runtime_error("The YLoader website has no version that this YLoader can read");
+  }
 }
 
 const VersionInfo* AvailableVersions::newest(const Version& current, bool includeBetas, const SkippedVersions& skipped) const {
