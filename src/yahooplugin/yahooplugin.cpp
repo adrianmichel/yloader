@@ -52,13 +52,13 @@ YDSPLUGIN_API const TCHAR* getDeveloperURL() {
 YDSPLUGIN_API const TCHAR* getDeveloperEmail() {
   return m_strings.add(L"info@yloader.com" );
 }
-YDSPLUGIN_API const TCHAR* getVersion() { return m_strings.add(WSTRPRODUCTVER); }
+YDSPLUGIN_API const TCHAR* getVersion() { return m_strings.add(WVERSION_NAME); }
 
 YDSPLUGIN_API const TCHAR* getUpdateInfoURL() { return m_strings.add(L""); }
 YDSPLUGIN_API const TCHAR* getHelpURL() { return m_strings.add(L""); }
 
 YDSPLUGIN_API const TCHAR* getAPIVersion() {
-  return m_strings.add(WSTRPRODUCTVER);
+  return m_strings.add(WVERSION_NAME);
 }
 
 YDSPLUGIN_API void showSettingsDialog() {}

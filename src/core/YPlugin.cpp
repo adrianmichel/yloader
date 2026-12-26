@@ -169,7 +169,7 @@ try
 
   yloader::Crypt crypt(VERSION_KEY, true, true);
 
-  std::shared_ptr<std::string> enVersion = crypt.en(STRPRODUCTVER);
+  std::shared_ptr<std::string> enVersion = crypt.en(VERSION_NAME);
 
   if (!validation(yloader::s2ws(*enVersion).c_str())) {
     throw yloader::PluginException();

@@ -999,7 +999,15 @@ class TimerImpl : public TimerAbstr {
 
 TimerAbstr* TimerAbstr::make() { return new TimerImpl(); }
 
-MISC_API Version const Version::CURRENT(STRPRODUCT_VER);
+// a version that can't be written as a name or as a Windows version number
+static_assert(VERSION_MAJOR > 6 || VERSION_MAJOR == 6 && VERSION_MINOR >= 1, "Older versions have other numbers");
+static_assert(VERSION_MAJOR <= 65535 && VERSION_MINOR >= 0 && VERSION_MINOR <= 65535 && VERSION_PATCH >= 0 && VERSION_PATCH <= 65535,
+              "Too big for Windows");
+static_assert(VERSION_TYPE == VERSION_BETA || VERSION_TYPE == VERSION_RC || VERSION_TYPE == VERSION_STABLE, "Unknown type");
+static_assert(VERSION_TYPE == VERSION_STABLE ? VERSION_TYPE_NUMBER == 0 : VERSION_TYPE_NUMBER >= 0 && VERSION_TYPE_NUMBER < 50,
+              "A beta or a release candidate can be 0 to 49, a stable version has no such number");
+
+MISC_API Version const Version::CURRENT(WVERSION_NAME);
 
 Version::Version() : Version(0, 0, 0, 0) {}
 

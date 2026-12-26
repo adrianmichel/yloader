@@ -18,19 +18,46 @@ along with this program.If not, see <http://www.gnu.org/licenses/>.
 #define STR_EXPAND(tok) #tok
 #define STR(tok) STR_EXPAND(tok)
 
-#define FILEVER 6,1,0,0
-#define PRODUCTVER FILEVER
+// The types of a version. The values are used in the Windows version number,
+// see FILEVER.
+#define VERSION_BETA 0
+#define VERSION_RC 50
+#define VERSION_STABLE 100
+
+// The version of YLoader. Everything else comes from these 5 lines.
+#define VERSION_MAJOR 6
+#define VERSION_MINOR 1
+#define VERSION_PATCH 0
+#define VERSION_TYPE VERSION_STABLE
+// 1 for Beta 1 or RC 1, 0 for a stable version
+#define VERSION_TYPE_NUMBER 0
+
+// The name shown to users: "6.1", "6.1.1", "6.2 Beta 1" or "6.2 RC 1"
+#if VERSION_PATCH == 0
+#define VERSION_NUMBERS STR(VERSION_MAJOR) "." STR(VERSION_MINOR)
+#else
+#define VERSION_NUMBERS STR(VERSION_MAJOR) "." STR(VERSION_MINOR) "." STR(VERSION_PATCH)
+#endif
+#if VERSION_TYPE == VERSION_BETA
+#define VERSION_NAME VERSION_NUMBERS " Beta " STR(VERSION_TYPE_NUMBER)
+#elif VERSION_TYPE == VERSION_RC
+#define VERSION_NAME VERSION_NUMBERS " RC " STR(VERSION_TYPE_NUMBER)
+#else
+#define VERSION_NAME VERSION_NUMBERS
+#endif
+#define WVERSION_NAME _T(VERSION_NAME)
+
+// The version number for Windows, which needs 4 numbers. It's lower for a beta
+// than for a release candidate, and highest for the stable version.
+#define FILEVER VERSION_MAJOR,VERSION_MINOR,VERSION_PATCH,VERSION_TYPE + VERSION_TYPE_NUMBER
+
 #define STRCOMPANYNAME "YLoader"
 #define STRPRODUCTNAME STRCOMPANYNAME
-#define STRPRODUCTVER STR(PRODUCTVER)
-#define STRFILEVER STRPRODUCTVER
-#define WSTRPRODUCTVER _T(STRPRODUCTVER)
 #define COPYRIGHT_YEARS "2008-2027"
 #define STRCOPYRIGHT "Copyright © " COPYRIGHT_YEARS " YLoader.com"
 #define WSTRCOPYRIGHT L"Copyright \u00A9 " COPYRIGHT_YEARS " YLoader.com"
 #define STRPRODUCT_DESC "Historical Quotes Downloader"
-#define STRPRODUCT_VER _T(STRFILEVER)
 #define STRPRODUCT_NAME _T(STRCOMPANYNAME)
 #define YLOADER_URL L"https://www.yloader.com"
 #define LANG L"en_us"
-#define VERSION_QUERY_ARGS L"version=" WSTRPRODUCTVER L"&lang=" LANG
+#define VERSION_QUERY_ARGS L"version=" WVERSION_NAME L"&lang=" LANG
