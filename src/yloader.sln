@@ -126,6 +126,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "installer", "installer", "{EDF98140-A460-4D76-8CF3-341A48445389}"
 	ProjectSection(SolutionItems) = preProject
 		installer\license.txt = installer\license.txt
+		installer\updatefiles.ps1 = installer\updatefiles.ps1
 		installer\yloader.nsi = installer\yloader.nsi
 	EndProjectSection
 EndProject
