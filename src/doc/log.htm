@@ -145,3 +145,28 @@ statistics</p>
   </span><span>
   **** 2016-Dec-13 15:38:07 End of session ****</span></font>
 </div>
+
+<p><b>Error messages</b></p>
+
+<p>These are the most common messages for symbols that failed, and what to do 
+about them:</p>
+
+<ul>
+  <li><b>Yahoo is refusing requests (error 401), try again later or use fewer 
+  connections</b> (or error 429) - Yahoo refuses requests for a while, often 
+  because it got too many. Use fewer simultaneous connections, or turn on <b>Wait 
+  longer and try again when the data source refuses requests</b> in General 
+  Preferences.</li>
+  <li><b>No data for symbol or date range</b> - Yahoo has no data for this symbol, 
+  or none for these dates (error 404). YLoader doesn't try it again during the 
+  session. Check the dates, and that the symbol is spelled the way Yahoo spells 
+  it.</li>
+  <li><b>No answer from the server</b> - the server closed the connection or sent 
+  nothing, even after more tries. Try again later.</li>
+  <li><b>Can't connect to the proxy server, check its address in the settings</b> 
+  - check the address and the port in General Preferences.</li>
+  <li><b>The proxy server refused the user name or password (error 407), check 
+  them in the settings</b> - check them in General Preferences.</li>
+  <li><b>Request canceled</b> - the download was stopped before this symbol was 
+  done.</li>
+</ul>
