@@ -114,24 +114,29 @@ class ConsoleStatistics : public Statistics {
 class ConsoleUpdaterHandler : public UpdaterHandler {
  private:
   Updater m_updater;
+  const bool m_includeBetas;
 
  public:
-  ConsoleUpdaterHandler(const StringSettable& alternateHost, const StringSettable& alternateUpdateDirectory)
-      : m_updater(*this, L"en_us", alternateHost, alternateUpdateDirectory) {
+  ConsoleUpdaterHandler(const StringSettable& alternateHost, const StringSettable& alternateUpdateDirectory, bool includeBetas)
+      : m_updater(*this, L"en_us", alternateHost, alternateUpdateDirectory), m_includeBetas(includeBetas) {
   }
 
   virtual void checkingForUpdate() {
     printLine(L"------ Checking for update ------");
   }
 
-  virtual void updateAvailable() {
-    printLine(L"Your version: " + Version::CURRENT.toString() + L", released on " + VersionInfo().getReleaseDate()->to_simple_string());
-    printLine(L"New version available: " + m_updater.getVersion().toString() + L", released on " + m_updater.getUpdateInfo()->getReleaseDate()->to_simple_string());
-    printLine(L"Go to " + *m_updater.getUpdateInfo()->getDownloadUrl() + L" to download new version");
-  }
-
-  virtual void noUpdateAvailable() {
-    printLine(L"No new version available");
+  virtual void updateChecked() {
+    const auto versions = m_updater.getVersions();
+    const VersionInfo* newest = versions->newest(Version::CURRENT, m_includeBetas);
+    if (newest) {
+      printLine(L"Your version: " + Version::CURRENT.toString() + L", released on " + VersionInfo::getCurrentBuildInfo()->to_simple_string());
+      printLine(L"New version available: " + newest->getVersion().toString() +
+        (newest->getReleaseDate() ? L", released on " + newest->getReleaseDate()->to_simple_string() : L""));
+      printLine(L"Go to " + newest->getDownloadUrl() + L" to download new version");
+    }
+    else {
+      printLine(L"No new version available");
+    }
   }
 
   virtual void updateError(const std::wstring& error) {
@@ -159,7 +164,8 @@ int _tmain(int argc, _TCHAR* argv[]) {
 
     if (!cmdLine->help()) {
       if (!cmdLine->doNotCheckForUpdate()) {
-        ConsoleUpdaterHandler handler(cmdLine->alternateUpdateHostName(), cmdLine->alternateUpdateDirectory());
+        ConsoleUpdaterHandler handler(cmdLine->alternateUpdateHostName(), cmdLine->alternateUpdateDirectory(),
+          cmdLine->get< bool >(&CmdLine::includeBetas, DEFAULT_INCLUDE_BETAS));
 
         handler.start();
       }

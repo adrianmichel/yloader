@@ -6,7 +6,7 @@
 #include "VersionNo.h"
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION FILEVER
- PRODUCTVERSION PRODUCTVER
+ PRODUCTVERSION FILEVER
  FILEFLAGSMASK 0x17L
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -24,12 +24,12 @@ BEGIN
             VALUE "Comments", ""
             VALUE "CompanyName", STRCOMPANYNAME
             VALUE "FileDescription", "Various GUI classes required by the TradingApp Platform"
-            VALUE "FileVersion", STRFILEVER
+            VALUE "FileVersion", VERSION_NAME
             VALUE "InternalName", "miscwin.dll"
             VALUE "LegalCopyright", STRCOPYRIGHT
             VALUE "OriginalFilename", "miscwin.dll"
             VALUE "ProductName", STRPRODUCTNAME
-            VALUE "ProductVersion", STRPRODUCTVER
+            VALUE "ProductVersion", VERSION_NAME
         END
     END
     BLOCK "VarFileInfo"

@@ -86,8 +86,7 @@ class OpenOneOutputFile : public CButton {
 };
 
 enum {
-  YM_UPDATE_AVAILABLE = WM_USER + 1000,
-  YM_NO_UPDATE_AVAILABLE,
+  YM_UPDATE_CHECKED = WM_USER + 1000,
   YM_CHECKING_FOR_UPDATE,
   YM_UPDATE_ERROR
 };
@@ -171,14 +170,12 @@ class CMainFrame : public CFrameWndEx, Frame, public UpdaterHandler {
   std::wstring lastUpdateError;
 
  public:
-  void updateAvailable() override;
   void checkingForUpdate() override;
-  void noUpdateAvailable() override;
+  void updateChecked() override;
   void updateError(const std::wstring& error) override;
 
  protected:
-  afx_msg LRESULT OnYmUpdateAvailable(WPARAM wParam, LPARAM lParam);
-  afx_msg LRESULT OnYmNoUpdateAvailable(WPARAM wParam, LPARAM lParam);
+  afx_msg LRESULT OnYmUpdateChecked(WPARAM wParam, LPARAM lParam);
   afx_msg LRESULT OnYmCheckingForUpdate(WPARAM wParam, LPARAM lParam);
   afx_msg LRESULT OnYmUpdateError(WPARAM wParam, LPARAM lParam);
 

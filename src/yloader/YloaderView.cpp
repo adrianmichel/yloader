@@ -137,7 +137,8 @@ constexpr auto ERROR_SYMBOLS_LIST_PROP = L"ErrorSymbolsList";
 constexpr auto APPEND_TO_ERRORS_SYMBOLS_LIST_PROP = L"AppendToErrorSymbolsList";
 constexpr auto IGNORE_SYMBOLS_LIST_PROP = L"IgnoreSymbolsList";
 constexpr auto IGNORE_ERRORS_SYMBOLS_LIST_PROP = L"IgnoreErrorSymbolsList";
-constexpr auto NOTIFY_ONLY_IF_NEWER_VERSION_PROP = L"NotifyOnlyIfNewerVersion";
+constexpr auto INCLUDE_BETAS_PROP = L"IncludeBetas";
+constexpr auto SKIPPED_VERSIONS_PROP = L"SkippedVersions";
 constexpr auto DECIMAL_SEPARATOR_PROP = L"DecimalSeparator";
 constexpr auto FIXED_DECIMALS_COUNT_PROP = L"FixedDecimalsCount";
 
@@ -167,6 +168,7 @@ void CYLoaderView::SaveParams(bool force, bool updateData) {
     WriteProfileString(PREPREND_TO_FILE_NAME_PROP, m_prependToFileName);
     WriteProfileString(APPEND_TO_FILE_NAME_PROP, m_appendToFileName);
     WriteProfileInt(CHECK_FOR_UPDATES_AT_STARTUP2_PROP, m_checkForUpdatesAtStartup);
+    WriteProfileInt(INCLUDE_BETAS_PROP, m_includeBetas);
     WriteProfileString(FILE_NAME_EXTENSION_PROP, m_fileNameExtension);
     WriteProfileInt(THREADS_PROP, m_threads);
     WriteProfileString(LOG_FILE_PROP, m_logFile);
@@ -208,10 +210,22 @@ void CYLoaderView::SaveParams(bool force, bool updateData) {
     WriteProfileInt(APPEND_TO_ERRORS_SYMBOLS_LIST_PROP, m_appendToErrorSymbolsList);
     WriteProfileString(IGNORE_SYMBOLS_LIST_PROP, m_ignoreSymbolsList);
     WriteProfileInt(IGNORE_ERRORS_SYMBOLS_LIST_PROP, m_ignoreErrorSymbolsList);
-    WriteProfileString(NOTIFY_ONLY_IF_NEWER_VERSION_PROP, m_notifyOnlyIfNewerVersion);
+    WriteProfileString(SKIPPED_VERSIONS_PROP, m_skippedVersions);
     WriteProfileString(DECIMAL_SEPARATOR_PROP, m_decimalSeparator);
     WriteProfileInt(FIXED_DECIMALS_COUNT_PROP, m_fixedDecimalsCount);
   }
+}
+
+// Only these settings, because SaveParams would also make the command line
+// options permanent
+void CYLoaderView::saveUpdateSettings(bool checkAtStartup, bool includeBetas, const SkippedVersions& skipped) {
+  m_checkForUpdatesAtStartup = checkAtStartup;
+  m_includeBetas = includeBetas;
+  m_skippedVersions = skipped.toString();
+
+  WriteProfileInt(CHECK_FOR_UPDATES_AT_STARTUP2_PROP, m_checkForUpdatesAtStartup);
+  WriteProfileInt(INCLUDE_BETAS_PROP, m_includeBetas);
+  WriteProfileString(SKIPPED_VERSIONS_PROP, m_skippedVersions);
 }
 
 void CYLoaderView::LoadParams(const std::wstring& defSymbolsFileName, const std::wstring& dataPath) {
@@ -240,6 +254,7 @@ void CYLoaderView::LoadParams(const std::wstring& defSymbolsFileName, const std:
     m_prependToFileName = GetProfileString(PREPREND_TO_FILE_NAME_PROP);
     m_appendToFileName = GetProfileString(APPEND_TO_FILE_NAME_PROP);
     m_checkForUpdatesAtStartup = GetProfileBool(CHECK_FOR_UPDATES_AT_STARTUP2_PROP, DEFAULT_CHECK_FOR_UPDATES_AT_STARTUP);
+    m_includeBetas = GetProfileBool(INCLUDE_BETAS_PROP, DEFAULT_INCLUDE_BETAS);
     m_fileNameExtension = GetProfileString(FILE_NAME_EXTENSION_PROP, DEFAULT_EXTENSION);
     m_threads = GetProfileInt(THREADS_PROP, DEFAULT_THREADS);
     m_logFile = GetProfileString(LOG_FILE_PROP);
@@ -280,7 +295,7 @@ void CYLoaderView::LoadParams(const std::wstring& defSymbolsFileName, const std:
     m_ignoreErrorSymbolsList = GetProfileInt(IGNORE_ERRORS_SYMBOLS_LIST_PROP, DEFAULT_IGNORE_ERROR_SYMBOLS_LIST);
     m_ignoreSymbolsList = GetProfileString(IGNORE_SYMBOLS_LIST_PROP, DEFAULT_IGNORE_SYMBOLS_LIST);
     //		_updateXTime = GetProfileString(XX, m_T( "" ));
-    m_notifyOnlyIfNewerVersion = GetProfileString(NOTIFY_ONLY_IF_NEWER_VERSION_PROP);
+    m_skippedVersions = GetProfileString(SKIPPED_VERSIONS_PROP);
 
     m_characterMapping.set(cmfrom, cmto);
 
@@ -316,6 +331,7 @@ void CYLoaderView::setDefaults() {
   m_prependToFileName = L"";
   m_appendToFileName = L"";
   m_checkForUpdatesAtStartup = true;
+  m_includeBetas = DEFAULT_INCLUDE_BETAS;
   m_fileNameExtension = DEFAULT_EXTENSION;
   m_threads = 5;
   m_logFile = L"";
@@ -665,7 +681,7 @@ void CYLoaderView::OnSettings() {
   YSettingsDialog dlg(
       m_plugins, m_selectedDataSourcePlugin.get(), m_addSymbolToColumn,
       m_columnNumber, m_prependToFileName, m_appendToFileName,
-      m_checkForUpdatesAtStartup, m_fileNameExtension, m_logFile, m_threads,
+      m_checkForUpdatesAtStartup, m_includeBetas, m_fileNameExtension, m_logFile, m_threads,
       m_appendToLog, m_padDate, m_dateFormat, m_fieldSeparator,
       m_mostRecentBarsLastBool != 0, m_autoStartDownloading != 0,
       m_symbolTimeout, m_logOnlyErrors, m_createSubdirs, m_invalidDataHandling,
@@ -686,6 +702,7 @@ void CYLoaderView::OnSettings() {
     m_prependToFileName = dlg.prependToFileName();
     m_appendToFileName = dlg.appendToFileName();
     m_checkForUpdatesAtStartup = dlg.checkForUpdatesAtStartup();
+    m_includeBetas = dlg.includeBetas();
     m_fileNameExtension = dlg.fileNameExtension();
     m_threads = dlg.threads();
     m_logFile = dlg.logFile();

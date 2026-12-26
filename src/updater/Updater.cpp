@@ -22,27 +22,58 @@ using json = nlohmann::json;
 using namespace yloader;
 using namespace std;
 
-constexpr auto test =
-    L"{\
-	\"version\": \"5.0\",\
-	\"beta\" : null,\
-	\"release_date\" : \"10/7/2016\",\
-	\"date\" : \"2016-10-31\",\
-	\"description_url\" : \"https://www.yloader.com/5.0/description\",\
-	\"download_url\" : \"https://www.yloader.com/5.0/download\"\
-	}";
-
+constexpr auto VERSIONS = "versions";
 constexpr auto VERSION = "version";
 constexpr auto DESCRIPTION = "description";
-constexpr auto DESCRIPTION_URL = "description_url";
-constexpr auto TITLE = "title";
 constexpr auto RELEASE_DATE = "release_date";
 constexpr auto DOWNLOAD_URL = "update_url";
 
-bool VersionInfo::operator>(const VersionInfo& otherVersion) {
-  assert(version);
-  return !otherVersion.getVersion() || version > otherVersion.getVersion();
+constexpr auto DEFAULT_DOWNLOAD_URL = YLOADER_URL L"/dload/";
+
+constexpr auto SKIPPED_VERSIONS_SEPARATOR = L";";
+
+namespace {
+  // empty if it's missing or not a text
+  std::wstring getText(const json& object, const char* name) {
+    const auto i = object.find(name);
+    return i != object.end() && i->is_string() ? s2ws(i->get<std::string>()) : std::wstring();
+  }
+
+  std::shared_ptr<DateTime> getDate(const json& object) {
+    const std::wstring date = getText(object, RELEASE_DATE);
+    if (date.empty()) {
+      return nullptr;
+    }
+    try {
+      return std::make_shared<DateTime>(date);
+    }
+    catch (...) {
+      LOG(log_error, L"Wrong release date: ", date);
+      return nullptr;
+    }
+  }
+
+  // Windows opens the link, so only a web page is accepted
+  std::wstring getDownloadUrl(const json& object) {
+    const std::wstring url = getText(object, DOWNLOAD_URL);
+    return boost::istarts_with(url, L"https://") || boost::istarts_with(url, L"http://") ? url : DEFAULT_DOWNLOAD_URL;
+  }
+
+  // nothing if the text is not a version
+  std::optional<Version> getVersion(const std::wstring& version) {
+    try {
+      return Version(version);
+    }
+    catch (const VersionException& e) {
+      LOG(log_error, L"Wrong version: ", e.message());
+      return std::nullopt;
+    }
+  }
 }
+
+VersionInfo::VersionInfo(const Version& version, std::shared_ptr<DateTime> releaseDate, const std::wstring& description,
+                         const std::wstring& downloadUrl)
+    : m_version(version), m_releaseDate(releaseDate), m_description(description), m_downloadUrl(downloadUrl) {}
 
 shared_ptr<yloader::DateTime> VersionInfo::getCurrentBuildInfo() {
   const IMAGE_NT_HEADERS* nt_header = (const IMAGE_NT_HEADERS*)((char*)&__ImageBase + __ImageBase.e_lfanew);
@@ -50,40 +81,74 @@ shared_ptr<yloader::DateTime> VersionInfo::getCurrentBuildInfo() {
   return std::make_shared< yloader::DateTime >(nt_header->FileHeader.TimeDateStamp);
 }
 
-VersionInfo::VersionInfo()
-    : version(Version::CURRENT), releaseDate(getCurrentBuildInfo()) {}
-
-VersionInfo::VersionInfo(std::shared_ptr<std::string> s) {
-  json j = json::parse(s->c_str());
-
-  if (!j[VERSION].is_null()) {
-    version = yloader::Version(s2ws(j[VERSION]));
-  }
-
-  if (!j[DESCRIPTION].is_null()) {
-    description = StringPtr(new std::wstring(s2ws(j[DESCRIPTION])));
-  }
-
-  if (!j[DESCRIPTION_URL].is_null()) {
-    descriptionUrl = StringPtr(new std::wstring(s2ws(j[DESCRIPTION_URL])));
-  }
-
-  if (!j[TITLE].is_null()) {
-    title = StringPtr(new std::wstring(s2ws(j[TITLE])));
-  }
-
-  if (!j[RELEASE_DATE].is_null()) {
-    releaseDate = shared_ptr<DateTime>(new DateTime(s2ws(j[RELEASE_DATE])));
-  }
-
-  if (!j[DOWNLOAD_URL].is_null()) {
-    downloadUrl = StringPtr(new std::wstring(s2ws(j[DOWNLOAD_URL])));
+SkippedVersions::SkippedVersions(const std::wstring& versions) {
+  std::vector<std::wstring> parts;
+  boost::split(parts, versions, boost::is_any_of(SKIPPED_VERSIONS_SEPARATOR));
+  for (const auto& part : parts) {
+    const auto version = ::getVersion(boost::trim_copy(part));
+    if (version) {
+      set(*version, true);
+    }
   }
 }
 
-const VersionInfo VersionInfo::CURRENT_VERSION_INFO = VersionInfo();
+bool SkippedVersions::contains(const Version& version) const {
+  return m_versions.count(version.toString()) != 0;
+}
+
+void SkippedVersions::set(const Version& version, bool skip) {
+  if (!version.isStable()) {
+    return;
+  }
+  if (skip) {
+    m_versions.insert(version.toString());
+  }
+  else {
+    m_versions.erase(version.toString());
+  }
+}
+
+std::wstring SkippedVersions::toString() const {
+  return boost::join(m_versions, SKIPPED_VERSIONS_SEPARATOR);
+}
+
+AvailableVersions::AvailableVersions(const std::string& content) {
+  const json root = json::parse(content, nullptr, false);
+  if (!root.is_object() || !root.contains(VERSIONS) || !root[VERSIONS].is_array()) {
+    throw std::runtime_error("The answer from the YLoader website is not a list of versions");
+  }
+
+  for (const json& entry : root[VERSIONS]) {
+    if (entry.is_object()) {
+      const auto version = ::getVersion(getText(entry, VERSION));
+      if (version) {
+        m_versions.push_back(VersionInfo(*version, getDate(entry), getText(entry, DESCRIPTION), ::getDownloadUrl(entry)));
+      }
+    }
+  }
+
+  // not the same as having the latest version
+  if (m_versions.empty()) {
+    throw std::runtime_error("The YLoader website has no version that this YLoader can read");
+  }
+}
+
+const VersionInfo* AvailableVersions::newest(const Version& current, bool includeBetas, const SkippedVersions& skipped) const {
+  const VersionInfo* newest = nullptr;
+  for (const auto& version : m_versions) {
+    if ((includeBetas || version.getVersion().isStable()) && !skipped.contains(version.getVersion()) &&
+        version.getVersion() > (newest ? newest->getVersion() : current)) {
+      newest = &version;
+    }
+  }
+  return newest;
+}
+
 constexpr auto DEFAULT_YLOADER_UPDATE_HOST_NAME = L"www.yloader.com";
-constexpr auto DEFAULT_YLOADER_UPDATE_DIRECTORY = L"/update";
+constexpr auto DEFAULT_YLOADER_UPDATE_DIRECTORY = L"/updates.json";
+constexpr auto HTTP_PREFIX = L"http://";
+constexpr auto USER_AGENT = L"YLoader";
+constexpr unsigned int UPDATE_TIMEOUT = 30;  // seconds
 
 Updater::Updater(UpdaterHandler& handler, const std::wstring& lang, const StringSettable& hostName, const StringSettable& updateDirectory)
     : Thread(L"Updater thread"),
@@ -93,46 +158,40 @@ Updater::Updater(UpdaterHandler& handler, const std::wstring& lang, const String
 
 constexpr auto UNKNOWN_ERROR = L"Unknown error";
 
+std::string Updater::download() const {
+  const bool http = boost::istarts_with(m_updateHostName, HTTP_PREFIX);
+  const std::wstring hostName = http ? m_updateHostName.substr(std::wcslen(HTTP_PREFIX)) : m_updateHostName;
+
+  CurlHTTPRequest request(hostName, http, true, true);
+  request.setFollowRedirects(true);
+
+  const auto content = request.get(m_updateDirectory + L"?" + getVersionQueryArgs(), L"", USER_AGENT, L"", L"", L"", UPDATE_TIMEOUT);
+  return content ? *content : std::string();
+}
+
 void Updater::run(yloader::ThreadBase::ThreadContext* context) {
   try {
-    std::scoped_lock lock(m_mutex);
-
     m_handler.checkingForUpdate();
 
-    CurlHTTPRequest request(m_updateHostName);
+    const auto versions = std::make_shared<const AvailableVersions>(download());
 
-    std::wstring object = m_updateDirectory + L"?" + VERSION_QUERY_ARGS;
-
-    std::wstring jsonType(L"Content-type: plain/text");
-
-    std::shared_ptr<std::string> r = request.get(object, jsonType);
-
-    m_updateInfo = std::make_shared< VersionInfo >(r);
-
-    if (m_updateInfo && *m_updateInfo > VersionInfo::CURRENT_VERSION_INFO) {
-      m_handler.updateAvailable();
+    {
+      // not locked while calling the handler, which can ask for the versions
+      std::scoped_lock lock(m_mutex);
+      m_versions = versions;
     }
-    else {
-      m_handler.noUpdateAvailable();
-    }
+
+    m_handler.updateChecked();
   }
-  catch (InternetException e) {
-    m_lastError = e.message();
-    m_handler.updateError(m_lastError);
+  catch (const InternetException& e) {
+    m_handler.updateError(e.message());
   }
-  catch (std::exception e) {
-    m_lastError = yloader::s2ws(e.what());
-    m_handler.updateError(m_lastError);
+  catch (const std::exception& e) {
+    m_handler.updateError(yloader::s2ws(e.what()));
   }
   catch (...) {
-    m_lastError = UNKNOWN_ERROR;
-    m_handler.updateError(m_lastError);
+    m_handler.updateError(UNKNOWN_ERROR);
   }
 }
 
 Updater::~Updater() {}
-
-bool Updater::hasUpdate() {
-  std::scoped_lock lock(m_mutex);
-  return m_updateInfo && *m_updateInfo > VersionInfo();
-}

@@ -40,7 +40,7 @@ class CUpdateDlg : public CDialogEx {
 
  public:
   CUpdateDlg(const VersionInfo& newVersion, bool checkAtStartup,
-             bool showForNewerVersion, CWnd* pParent = NULL); 
+             bool includeBetas, bool skip, CWnd* pParent = NULL);
   virtual ~CUpdateDlg();
 
 // Dialog Data
@@ -55,27 +55,24 @@ class CUpdateDlg : public CDialogEx {
  private:
   CRichEditCtrl m_description;
   BOOL m_checkAtStartup;
-  BOOL m_notifyOnlyIfNewerVersion;
-  std::wstring m_descriptionValue;
+  BOOL m_includeBetas;
+  BOOL m_skip;
   VersionInfo m_newVersion;
 
- public:
-  void setDescription(std::wstring& description);
-  void setCheckAtStartup(bool check);
-  void setNotifyOnlyIfNewerVersion(bool show);
-  void setNewVersionInfo(const std::wstring& newVersionInfo) {
-    m_newVersionInfo = newVersionInfo.c_str();
-  }
+  void hideSkip();
 
-  bool getCheckAtStartup() const;
-  bool getNotifyOnlyIfNewerVersion() const;
+ public:
+  // what the user chose, valid after OK
+  bool getCheckAtStartup() const { return m_checkAtStartup != FALSE; }
+  bool getIncludeBetas() const { return m_includeBetas != FALSE; }
+  bool getSkip() const { return m_skip != FALSE; }
+
   BOOL OnInitDialog() override;
   CString m_currentVersionInfo;
   CString m_newVersionInfo;
-  afx_msg void OnBnClickedCheckStartup();
-  CButton m_showOnlyIfNewerVersionCtrl;
   CFontStatic m_labelCurrentVersion;
   CFontStatic m_labelNewVersion;
   CFontStatic m_labelDescription;
   CString m_updateUrl;
+  CString m_betaNote;
 };

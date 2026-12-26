@@ -336,39 +336,6 @@ MISCWIN_API std::wstring yloader::getDirectory(const std::wstring& root, const s
   }
 }
 
-MISCWIN_API yloader::VersionPtr yloader::getFileVersion(const std::wstring& fileName) {
-  DWORD handle;
-  DWORD size(::GetFileVersionInfoSize(fileName.c_str(), &handle));
-
-  if (size > 0) {
-    boost::shared_array<char> data(new char[size]);
-
-    if (::GetFileVersionInfo(fileName.c_str(), 0, size, data.get())) {
-      VS_FIXEDFILEINFO* pVS = NULL;
-      unsigned int len;
-
-      if (VerQueryValue(data.get(), L"\\", (void**)&pVS, &len) && (pVS != NULL)) {
-        unsigned int n1, n2, n3, n4;
-        n1 = pVS->dwProductVersionMS >> 16;
-        n2 = pVS->dwProductVersionMS & 0xFFFF;
-        n3 = pVS->dwProductVersionLS >> 16;
-        n4 = pVS->dwProductVersionLS & 0xFFFF;
-
-        return std::make_shared< yloader::Version >(n1, n2, n3, n4);
-      }
-      else {
-        return nullptr;
-      }
-    }
-    else {
-      return nullptr;
-    }
-  }
-  else {
-    return nullptr;
-  }
-}
-
 MISCWIN_API std::wstring yloader::getFileLanguage(const std::wstring& fileName) {
   return L"en";
 }

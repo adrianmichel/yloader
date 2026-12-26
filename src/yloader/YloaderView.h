@@ -204,6 +204,7 @@ class CYLoaderView : public CFormView, public Refreshable {
   std::wstring m_prependToFileName;
   std::wstring m_appendToFileName;
   bool m_checkForUpdatesAtStartup;
+  bool m_includeBetas;
   std::wstring m_fileNameExtension;
   std::wstring m_logFile;
   UINT m_threads;
@@ -244,7 +245,7 @@ class CYLoaderView : public CFormView, public Refreshable {
   bool m_appendToErrorSymbolsList;
   bool m_ignoreErrorSymbolsList;
   std::wstring m_ignoreSymbolsList;
-  std::wstring m_notifyOnlyIfNewerVersion;
+  std::wstring m_skippedVersions;
   unsigned int m_fixedDecimalsCount;
   std::wstring m_decimalSeparator;
 
@@ -385,9 +386,17 @@ class CYLoaderView : public CFormView, public Refreshable {
     return m_checkForUpdatesAtStartup && !m_autoExit;
   }
 
-  void setCheckForUpdatesAtStartup(bool checkForUpdatesAtStartup) {
-    m_checkForUpdatesAtStartup = checkForUpdatesAtStartup;
-  }
+  // the setting itself, also if YLoader exits after the download
+  bool getCheckForUpdatesAtStartup() const { return m_checkForUpdatesAtStartup; }
+
+  // whether to offer beta versions when checking for updates
+  bool includeBetas() const { return m_includeBetas; }
+  void setIncludeBetas(bool include) { m_includeBetas = include; }
+
+  SkippedVersions skippedVersions() const { return SkippedVersions(m_skippedVersions); }
+
+  // saves the choices made in the update window right away
+  void saveUpdateSettings(bool checkAtStartup, bool includeBetas, const SkippedVersions& skipped);
 
   void setConnections(unsigned int connections) { m_threads = connections; }
 
@@ -630,14 +639,6 @@ class CYLoaderView : public CFormView, public Refreshable {
     std::wstring settingsFile(getYLoaderSettingsFile());
 
     WritePrivateProfileString(L"Settings", name.c_str(), value.c_str(), settingsFile.c_str());
-  }
-
-  yloader::Version getNotifyOnlyIfNewerVersion() const {
-    return yloader::Version(m_notifyOnlyIfNewerVersion);
-  }
-
-  void setNotifyOnlyIfNewerVersion(const Version& version) {
-    m_notifyOnlyIfNewerVersion = version.toString();
   }
 
   std::wstring getStartDateAsString() {

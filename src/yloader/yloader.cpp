@@ -336,6 +336,7 @@ void session() {
   setArg.f<bool>(&CmdLine::autoExit, &CYLoaderView::setAutoExit);
   setArg.f<std::wstring>(&CmdLine::ignoreSymbolsList, &CYLoaderView::setIgnoreSymbolsList);
   setArg.f<std::vector< std::string >>(&CmdLine::mapCharacters, &CYLoaderView::setCharacterMapping);
+  setArg.f<bool>(&CmdLine::includeBetas, &CYLoaderView::setIncludeBetas);
   setArg.f<int>(&CmdLine::fixedDecimalsCount, &CYLoaderView::setFixedDecimalsCount);
   setArg.f<std::wstring>(&CmdLine::decimalSeparator, &CYLoaderView::setDecimalSeparator);
 

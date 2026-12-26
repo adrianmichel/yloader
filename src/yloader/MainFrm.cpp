@@ -55,8 +55,7 @@ ON_UPDATE_COMMAND_UI(ID_CANCEL_DOWNLOAD, &CMainFrame::OnUpdateCancelDownload)
 ON_UPDATE_COMMAND_UI(ID_SETTINGS, &CMainFrame::OnUpdateSettings)
 ON_COMMAND(ID_UPDATE, &CMainFrame::OnUpdate)
 ON_WM_TIMER()
-ON_MESSAGE(YM_UPDATE_AVAILABLE, &CMainFrame::OnYmUpdateAvailable)
-ON_MESSAGE(YM_NO_UPDATE_AVAILABLE, &CMainFrame::OnYmNoUpdateAvailable)
+ON_MESSAGE(YM_UPDATE_CHECKED, &CMainFrame::OnYmUpdateChecked)
 ON_MESSAGE(YM_UPDATE_ERROR, &CMainFrame::OnYmUpdateError)
 ON_MESSAGE(YM_CHECKING_FOR_UPDATE, &CMainFrame::OnYmCheckingForUpdate)
 ON_COMMAND(ID_HELP_YGQDHOME, &CMainFrame::OnHelpYgqdhome)
@@ -332,41 +331,47 @@ void CMainFrame::OnTimer(UINT_PTR nIDEvent) {
   __super::OnTimer(nIDEvent);
 }
 
-afx_msg LRESULT CMainFrame::OnYmUpdateAvailable(WPARAM wParam, LPARAM lParam) {
-  std::wstring newVersion = m_updater->getVersion().toString();
-  std::wstring updateOnlyVersion = getView()->getNotifyOnlyIfNewerVersion().toString();
+constexpr auto LATEST_VERSION = L"You are running the latest YLoader version";
+constexpr auto UPDATE_ERROR = L"Update error: ";
 
-  m_wndStatusBar.SetPaneText(0, (L"New version available: "s + m_updater->getVersion().toString()).c_str());
-  if (!m_autoUpdating || m_updater->getVersion() > getView()->getNotifyOnlyIfNewerVersion()) {
-    CUpdateDlg updateDlg(*m_updater->getUpdateInfo(), getView()->checkForUpdatesAtStartup(), getView()->getNotifyOnlyIfNewerVersion());
-    updateDlg.DoModal();
+afx_msg LRESULT CMainFrame::OnYmUpdateChecked(WPARAM wParam, LPARAM lParam) {
+  const auto versions = m_updater->getVersions();
+  SkippedVersions skipped = getView()->skippedVersions();
+  const bool includeBetas = getView()->includeBetas();
 
-    getView()->setNotifyOnlyIfNewerVersion(updateDlg.getNotifyOnlyIfNewerVersion() ? m_updater->getVersion() : Version());
-    getView()->setCheckForUpdatesAtStartup(updateDlg.getCheckAtStartup());
+  // checking from the menu also shows a skipped version, so that it can be
+  // installed after all
+  const VersionInfo* newest = versions->newest(Version::CURRENT, includeBetas, m_autoUpdating ? skipped : SkippedVersions());
+
+  if (newest) {
+    m_wndStatusBar.SetPaneText(0, (L"New version available: "s + newest->getVersion().toString()).c_str());
+
+    CUpdateDlg updateDlg(*newest, getView()->getCheckForUpdatesAtStartup(), includeBetas, skipped.contains(newest->getVersion()));
+    if (updateDlg.DoModal() == IDOK) {
+      skipped.set(newest->getVersion(), updateDlg.getSkip());
+      getView()->saveUpdateSettings(updateDlg.getCheckAtStartup(), updateDlg.getIncludeBetas(), skipped);
+    }
+  }
+  else if (const VersionInfo* skippedVersion = versions->newest(Version::CURRENT, includeBetas)) {
+    m_wndStatusBar.SetPaneText(0, (L"Skipped version: "s + skippedVersion->getVersion().toString()).c_str());
+  }
+  else {
+    m_wndStatusBar.SetPaneText(0, LATEST_VERSION);
+    if (!m_autoUpdating) {
+      AfxMessageBox(LATEST_VERSION);
+    }
   }
 
   return 0;
 }
 
-void CMainFrame::updateAvailable() { PostMessage(YM_UPDATE_AVAILABLE); }
-
 void CMainFrame::checkingForUpdate() { PostMessage(YM_CHECKING_FOR_UPDATE); }
 
-void CMainFrame::noUpdateAvailable() { PostMessage(YM_NO_UPDATE_AVAILABLE); }
+void CMainFrame::updateChecked() { PostMessage(YM_UPDATE_CHECKED); }
 
 void CMainFrame::updateError(const std::wstring& error) {
   lastUpdateError = error;
   PostMessage(YM_UPDATE_ERROR);
-}
-
-constexpr auto LATEST_VERSION = L"You are running the latest YLoader version";
-constexpr auto UPDATE_ERROR = L"Update error: ";
-afx_msg LRESULT CMainFrame::OnYmNoUpdateAvailable(WPARAM wParam, LPARAM lParam) {
-  m_wndStatusBar.SetPaneText(0, LATEST_VERSION);
-  if (!m_autoUpdating) {
-    AfxMessageBox(LATEST_VERSION);
-  }
-  return 0;
 }
 
 afx_msg LRESULT CMainFrame::OnYmCheckingForUpdate(WPARAM wParam, LPARAM lParam) {
@@ -396,12 +401,12 @@ afx_msg LRESULT CMainFrame::OnYmUpdateError(WPARAM wParam, LPARAM lParam) {
 
 #define YGQD_DOCUMENTATION YLOADER_URL L"/doc/index.html"
 #define RELEASE_NOTES_DIRECTORY L"release-notes"
-#define RELEASE_NOTES_QUERY YLOADER_URL L"/" RELEASE_NOTES_DIRECTORY L"?" VERSION_QUERY_ARGS
-#define YLOADER_HOME YLOADER_URL L"?" VERSION_QUERY_ARGS
+#define RELEASE_NOTES YLOADER_URL L"/" RELEASE_NOTES_DIRECTORY L"?"
+#define YLOADER_HOME YLOADER_URL L"?"
 #define YLOADER_ON_GITHUB L"https://www.github.com/adrianmichel/yloader"
 
 void CMainFrame::OnHelpYgqdhome() {
-  HINSTANCE h = ShellExecute(0, 0, YLOADER_HOME, 0, 0, SW_SHOWNORMAL);
+  HINSTANCE h = ShellExecute(0, 0, (YLOADER_HOME + getVersionQueryArgs()).c_str(), 0, 0, SW_SHOWNORMAL);
 }
 
 void CMainFrame::OnHelpEmailygqdsupport() {
@@ -417,7 +422,7 @@ void CMainFrame::OnHelp() {
 }
 
 void CMainFrame::OnHelpReleasenotes() {
-  HINSTANCE h = ShellExecute(0, 0, RELEASE_NOTES_QUERY, 0, 0, SW_SHOWNORMAL);
+  HINSTANCE h = ShellExecute(0, 0, (RELEASE_NOTES + getVersionQueryArgs()).c_str(), 0, 0, SW_SHOWNORMAL);
 }
 
 void CMainFrame::OnHelpYloaderongithub() {

@@ -1,0 +1,64 @@
+<#
+Writes what the YLoader website needs to offer a new version. Run it by hand for
+each release, after building it:
+
+  powershell -ExecutionPolicy Bypass -File updatefiles.ps1 `
+    -Exe ..\bin\Release\x64\yloader.exe -Date "2027-01-31 12:00" `
+    -Description "What is new, shown in the update window."
+
+It reads the version from yloader.exe, so that it doesn't have to be typed, and
+writes in the current folder, or in the one given with -OutDir:
+
+- updates-entry.json, the entry to put in "versions" in updates.json, which is
+  read by YLoader 6.1 and later
+- update, only for a stable version: the whole file read by YLoader 6.0.0.12 and
+  older. They can't read the name of a beta or of a release candidate.
+
+See VERSIONING.md.
+#>
+param(
+  [Parameter(Mandatory = $true)][string]$Exe,
+  [Parameter(Mandatory = $true)][datetime]$Date,
+  [Parameter(Mandatory = $true)][string]$Description,
+  [string]$Link = 'https://www.yloader.com/dload/',
+  [string]$OutDir = '.'
+)
+$ErrorActionPreference = 'Stop'
+
+$version = (Get-Item -LiteralPath $Exe).VersionInfo.ProductVersion
+if ($version -cnotmatch '^\d+\.\d+(\.\d+)?( (Beta|RC) \d+)?$') {
+  throw "$Exe has the version '$version', which is not the name of a YLoader version"
+}
+$stable = -not $Matches[2]
+if ($version -match ' 0$') {
+  throw "$version is only for builds between releases, and must not be published"
+}
+if ($Link -notmatch '^https?://') {
+  throw "$Link is not a web address"
+}
+
+$OutDir = (Resolve-Path -LiteralPath $OutDir).ProviderPath
+
+function Write-Json([string]$name, $content) {
+  $path = Join-Path $OutDir $name
+  # UTF-8 without a byte order mark
+  [System.IO.File]::WriteAllText($path, ($content | ConvertTo-Json) + "`r`n", (New-Object System.Text.UTF8Encoding $false))
+  Write-Host "Written: $path"
+}
+
+# The same fields are in both files. YLoader 6.0.0.12 needs all of them.
+$entry = [ordered]@{
+  version      = $version
+  release_date = $Date.ToString('yyyy-MM-ddTHH:mm:ss', [System.Globalization.CultureInfo]::InvariantCulture)
+  description  = $Description
+  update_url   = $Link
+}
+
+Write-Host "YLoader $version"
+Write-Json 'updates-entry.json' $entry
+if ($stable) {
+  Write-Json 'update' $entry
+}
+else {
+  Write-Host "The old update file is not written, because YLoader 6.0.0.12 can't read this version. Keep the one on the website."
+}

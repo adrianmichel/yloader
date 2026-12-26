@@ -22,7 +22,7 @@ YSettingsDialog::YSettingsDialog(
     const YPlugins& plugins, const yloader::UniqueId* selectedDataSourcePlugin,
     bool addSymbolsToColumn, unsigned int columnNumber,
     const std::wstring& prependToFileName, const std::wstring& appendToFileName,
-    bool checkForUpdatesAtStartup, const std::wstring& fileNameExtension,
+    bool checkForUpdatesAtStartup, bool includeBetas, const std::wstring& fileNameExtension,
     const std::wstring& logFile, UINT threads, bool appendToLog, bool padDate,
     int dateFormat, const std::wstring& fieldSeparator,
     bool sortBarsInAscendingOrder,
@@ -57,7 +57,7 @@ YSettingsDialog::YSettingsDialog(
   m_dfs->init(addSymbolsToColumn, columnNumber, padDate, dateFormat, fieldSeparator, volumeMultiplier, dateSeparator,
               enableRegexFormatting, unlockMatchRegex, matchRegex, formatString);
   m_dvs->init(invalidDataHandling, volume0invalid, skipMissingPrices);
-  m_gs->init(autoStartDownloading, checkForUpdatesAtStartup, minimizeToTray, threads, proxyServerAddress, proxyServerUserName,
+  m_gs->init(autoStartDownloading, checkForUpdatesAtStartup, includeBetas, minimizeToTray, threads, proxyServerAddress, proxyServerUserName,
              proxyServerPassword, httpTimeout, openDataFileWithithApp, dontReloadOldDataInUpdateMode, waitWhenRefused);
   m_dffs->init(prependToFileName, appendToFileName, fileNameExtension, createSubdirs, autoSelectOutputPath, autoSelectOutputPathName,
                cm, fileHeader, sortBarsInAscendingOrder);

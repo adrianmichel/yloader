@@ -64,8 +64,6 @@ MISCWIN_API std::wstring getAppDataPath();
 
 MISCWIN_API std::wstring getDirectory(const std::wstring& root, const std::wstring& dir);
 
-using VersionPtr = std::shared_ptr<Version>;
-MISCWIN_API VersionPtr getFileVersion(const std::wstring& fileName);
 MISCWIN_API std::wstring getFileLanguage(const std::wstring& fileName);
 
 MISCWIN_API std::wstring getFilePath(const std::wstring& file);

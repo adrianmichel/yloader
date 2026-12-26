@@ -25,11 +25,12 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 IMPLEMENT_DYNAMIC(CUpdateDlg, CDialogEx)
 
 CUpdateDlg::CUpdateDlg(const VersionInfo& newVersion, bool checkAtStartup,
-                       bool notifyOnlyIfNewerVersion, CWnd* pParent /*=NULL*/)
+                       bool includeBetas, bool skip, CWnd* pParent /*=NULL*/)
     : CDialogEx(IDD_DIALOG_UPDATE, pParent),
       m_checkAtStartup(checkAtStartup ? TRUE : FALSE),
-      m_notifyOnlyIfNewerVersion(notifyOnlyIfNewerVersion ? TRUE : FALSE),
-      m_newVersion(newVersion){}
+      m_includeBetas(includeBetas ? TRUE : FALSE),
+      m_skip(skip ? TRUE : FALSE),
+      m_newVersion(newVersion) {}
 
 CUpdateDlg::~CUpdateDlg() {}
 
@@ -37,54 +38,75 @@ void CUpdateDlg::DoDataExchange(CDataExchange* pDX) {
   CDialogEx::DoDataExchange(pDX);
   DDX_Control(pDX, IDC_RICHEDIT2_UPDATE_DESCRIPTION, m_description);
   DDX_Check(pDX, IDC_CHECK_STARTUP, m_checkAtStartup);
-  DDX_Check(pDX, IDC_CHECK_SHOW_FOR_NEW_VERSION, m_notifyOnlyIfNewerVersion);
+  DDX_Check(pDX, IDC_CHECK_INCLUDE_BETAS, m_includeBetas);
+  DDX_Check(pDX, IDC_CHECK_SKIP_VERSION, m_skip);
   DDX_Text(pDX, IDC_STATIC_CURRENT_VERSION_INFO, m_currentVersionInfo);
   DDX_Text(pDX, IDC_STATIC_NEW_VERSION_INFO, m_newVersionInfo);
-  DDX_Control(pDX, IDC_CHECK_SHOW_FOR_NEW_VERSION, m_showOnlyIfNewerVersionCtrl);
   DDX_Control(pDX, IDC_STATIC_CURRENT_VERSION, m_labelCurrentVersion);
   DDX_Control(pDX, IDC_STATIC_NEW_VERSION, m_labelNewVersion);
   DDX_Control(pDX, IDC_STATIC_DESCRIPTION, m_labelDescription);
   DDX_Text(pDX, IDC_MFCLINK_UPDATE_LINK, m_updateUrl);
-}
-
-bool CUpdateDlg::getCheckAtStartup() const {
-  return this->m_checkAtStartup != FALSE;
-}
-bool CUpdateDlg::getNotifyOnlyIfNewerVersion() const {
-  return this->m_notifyOnlyIfNewerVersion != FALSE;
+  DDX_Text(pDX, IDC_STATIC_BETA_NOTE, m_betaNote);
 }
 
 BEGIN_MESSAGE_MAP(CUpdateDlg, CDialogEx)
-ON_BN_CLICKED(IDC_CHECK_STARTUP, &CUpdateDlg::OnBnClickedCheckStartup)
 END_MESSAGE_MAP()
+
+// Only a stable version can be skipped. The description gets the free space.
+void CUpdateDlg::hideSkip() {
+  CWnd* skip = GetDlgItem(IDC_CHECK_SKIP_VERSION);
+  CWnd* link = GetDlgItem(IDC_MFCLINK_UPDATE_LINK);
+  CRect skipRect, nextRect, linkRect, descriptionRect;
+  skip->GetWindowRect(&skipRect);
+  GetDlgItem(IDC_CHECK_INCLUDE_BETAS)->GetWindowRect(&nextRect);
+  link->GetWindowRect(&linkRect);
+  m_description.GetWindowRect(&descriptionRect);
+  const int space = nextRect.top - skipRect.top;
+
+  skip->ShowWindow(SW_HIDE);
+  linkRect.OffsetRect(0, space);
+  ScreenToClient(&linkRect);
+  link->MoveWindow(&linkRect);
+  descriptionRect.bottom += space;
+  ScreenToClient(&descriptionRect);
+  m_description.MoveWindow(&descriptionRect);
+}
 
 BOOL CUpdateDlg::OnInitDialog() {
   CDialogEx::OnInitDialog();
 
-  m_description.SetWindowText(m_newVersion.hasDescription()
-                                  ? m_newVersion.getDescription()->c_str()
-                                  : L"No description available");
+  switch (m_newVersion.getVersion().getType()) {
+    case yloader::Version::Type::BETA:
+      SetWindowText(L"New YLoader Beta Version Available!");
+      m_betaNote = L"This is a beta, a test version that can still have problems.";
+      break;
+    case yloader::Version::Type::RC:
+      SetWindowText(L"New YLoader Release Candidate Available!");
+      m_betaNote = L"This is a release candidate, the last test before the release.";
+      break;
+  }
+
+  if (!m_newVersion.getVersion().isStable()) {
+    hideSkip();
+  }
+
+  m_description.SetWindowText(m_newVersion.getDescription().empty()
+                                  ? L"No description available"
+                                  : m_newVersion.getDescription().c_str());
 
   m_currentVersionInfo =
-      (VersionInfo::CURRENT_VERSION_INFO.getVersion().toString() +
-       L", built on " + VersionInfo::CURRENT_VERSION_INFO.getReleaseDate()->to_simple_string()).c_str();
+      (yloader::Version::CURRENT.toString() + L", built on " + VersionInfo::getCurrentBuildInfo()->to_simple_string()).c_str();
 
-  m_newVersionInfo = (m_newVersion.getVersion().toString() + L", built on " +
-                      m_newVersion.getReleaseDate()->to_simple_string()).c_str();
-  m_showOnlyIfNewerVersionCtrl.EnableWindow(m_checkAtStartup);
+  m_newVersionInfo = (m_newVersion.getVersion().toString() +
+      (m_newVersion.getReleaseDate() ? L", built on " + m_newVersion.getReleaseDate()->to_simple_string() : L"")).c_str();
 
   m_labelCurrentVersion.setBold();
   m_labelNewVersion.setBold();
   m_labelDescription.setBold();
-  m_updateUrl = m_newVersion.getDownloadUrl()->c_str();
+  m_updateUrl = m_newVersion.getDownloadUrl().c_str();
 
   UpdateData(FALSE);
 
   return TRUE;  // return TRUE unless you set the focus to a control
                 // EXCEPTION: OCX Property Pages should return FALSE
-}
-
-void CUpdateDlg::OnBnClickedCheckStartup() {
-  UpdateData();
-  m_showOnlyIfNewerVersionCtrl.EnableWindow(m_checkAtStartup);
 }
