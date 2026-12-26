@@ -81,6 +81,8 @@ std::wstring getLogFileName() {
              : makeFileName(getLogFileDirectory(), LOG_FILE, L"log");
 }
 BOOL CYLoaderApp::ExitInstance() {
+  // waits for the update check to end, because it uses miscwin
+  m_updater.reset();
   // uninit miscwin
   uninit();
   __super::ExitInstance();

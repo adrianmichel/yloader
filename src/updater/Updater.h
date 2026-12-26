@@ -23,6 +23,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <string>
 #include <vector>
 
+#include <httprequest.h>
 #include <misc.h>
 #include <thread.h>
 
@@ -117,6 +118,7 @@ class AvailableVersions {
                             const SkippedVersions& skipped = SkippedVersions()) const;
 };
 
+// Called by the thread of the updater
 class UpdaterHandler {
  public:
   virtual ~UpdaterHandler() {}
@@ -135,12 +137,31 @@ class Updater : public yloader::Thread {
   std::wstring m_updateHostName;
   std::wstring m_updateDirectory;
 
-  std::string download() const;
+  // for the members below, and locked while calling the handler
+  std::mutex m_stopMutex;
+  bool m_stopped = false;
+  CurlHTTPRequest* m_request = nullptr;  // null if there is none
+
+  std::string download();
+  void setRequest(CurlHTTPRequest* request);
+  // calls the handler, unless stopped
+  template<typename F> void notify(F call) {
+    std::scoped_lock lock(m_stopMutex);
+    if (!m_stopped) {
+      call(m_handler);
+    }
+  }
 
  public:
   // uses https, unless the host name starts with http://
   Updater(UpdaterHandler& handler, const std::wstring& lang, const StringSettable& hostName, const StringSettable& updateDirectory);
+  // stops, and waits for the thread to end
   virtual ~Updater();
+
+  // Cancels the check, and doesn't wait for its thread to end, which can take
+  // about a second. The handler is not called anymore after this returns, so it
+  // must be called before the handler is destroyed.
+  void stop();
 
   // null until a check succeeds
   std::shared_ptr<const AvailableVersions> getVersions() const {

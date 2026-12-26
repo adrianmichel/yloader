@@ -77,6 +77,38 @@ namespace {
   };
 }
 
+namespace {
+  // counts the calls
+  class CountingHandler : public UpdaterHandler {
+   public:
+    std::atomic<int> m_checking = 0;
+    std::atomic<int> m_ended = 0;
+
+    void checkingForUpdate() override { ++m_checking; }
+    void updateChecked() override { ++m_ended; }
+    void updateError(const std::wstring&) override { ++m_ended; }
+  };
+
+  // a website that doesn't answer until this is destroyed
+  class SilentServer {
+   private:
+    std::promise<void> m_asked;
+    std::promise<void> m_answer;
+    TestServer m_server;
+
+   public:
+    SilentServer() : m_server([this](const std::string&) {
+      m_asked.set_value();
+      m_answer.get_future().wait();
+      return TestServer::response("200 OK", "", VERSIONS);
+    }) {}
+    ~SilentServer() { m_answer.set_value(); }
+
+    std::wstring address() const { return L"http://" + m_server.address(); }
+    void waitForRequest() { m_asked.get_future().wait(); }
+  };
+}
+
 namespace tests
 {
   TEST_CLASS(UpdaterTests)
@@ -219,6 +251,34 @@ namespace tests
           : TestServer::response("301 Moved Permanently", "Location: /moved\r\n");
       });
       Assert::AreEqual(L"6.2 Beta 1", TestHandler(server.address()).check().c_str());
+    }
+
+    // as when YLoader is closed during the check
+    TEST_METHOD(StopsWithoutWaitingForTheAnswer) {
+      SilentServer server;
+      CountingHandler handler;
+      const auto start = std::chrono::steady_clock::now();
+      {
+        Updater updater(handler, L"en_us", StringSettable(server.address()), StringSettable());
+        updater.start();
+        server.waitForRequest();
+        updater.stop();
+      }
+      Assert::IsTrue(std::chrono::steady_clock::now() - start < std::chrono::seconds(5));
+      Assert::AreEqual(1, handler.m_checking.load());
+      Assert::AreEqual(0, handler.m_ended.load());
+    }
+
+    TEST_METHOD(DoesNothingIfStoppedBeforeTheCheck) {
+      TestServer server([](const std::string&) { return TestServer::response("200 OK", "", VERSIONS); });
+      CountingHandler handler;
+      {
+        Updater updater(handler, L"en_us", StringSettable(L"http://" + server.address()), StringSettable());
+        updater.stop();
+        updater.start();
+      }
+      Assert::AreEqual(0, handler.m_checking.load());
+      Assert::AreEqual(0, handler.m_ended.load());
     }
 
     TEST_METHOD(ReportsErrors) {

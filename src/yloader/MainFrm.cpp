@@ -294,6 +294,11 @@ void CMainFrame::OnClose() {
 }
 
 void CMainFrame::OnDestroy() {
+  // the updater must not call this window anymore
+  if (m_updater) {
+    m_updater->stop();
+  }
+
   DestroyIcon(m_hIcon);
   CFrameWndEx::OnDestroy();
 }
