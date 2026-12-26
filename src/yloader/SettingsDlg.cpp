@@ -583,6 +583,13 @@ BOOL CSettingsDialog::PreTranslateMessage(MSG *pMsg) {
     return TRUE;
   }
 
+  // Enter on a button presses it, also in a page, instead of pressing OK
+  if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN && ::IsChild(m_hWnd, pMsg->hwnd) &&
+      (::SendMessage(pMsg->hwnd, WM_GETDLGCODE, 0, 0) & (DLGC_DEFPUSHBUTTON | DLGC_UNDEFPUSHBUTTON))) {
+    ::PostMessage(pMsg->hwnd, BM_CLICK, 0, 0);
+    return TRUE;
+  }
+
   if (CWnd::PreTranslateMessage(pMsg)) {
     return TRUE;
   }
