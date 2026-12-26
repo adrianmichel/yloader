@@ -1,0 +1,87 @@
+<p>YLoader shows the same version everywhere: in the title bar, in the About 
+window, in the update window and in the command line version. These are examples, 
+from the oldest to the newest:</p>
+
+<table class="cmd_line_args">
+  <tr>
+    <td class="cmd_line_args"><b>Version</b></td>
+    <td class="cmd_line_args"><b>Windows number</b></td>
+    <td class="cmd_line_args"><b>What it is</b></td>
+  </tr>
+  <tr>
+    <td class="cmd_line_args">6.0.0.12</td>
+    <td class="cmd_line_args">6.0.0.12</td>
+    <td class="cmd_line_args">stable, older than these rules</td>
+  </tr>
+  <tr>
+    <td class="cmd_line_args">6.1</td>
+    <td class="cmd_line_args">6.1.0.100</td>
+    <td class="cmd_line_args">stable</td>
+  </tr>
+  <tr>
+    <td class="cmd_line_args">6.1.1</td>
+    <td class="cmd_line_args">6.1.1.100</td>
+    <td class="cmd_line_args">stable, a fix for 6.1</td>
+  </tr>
+  <tr>
+    <td class="cmd_line_args">6.2 Beta 1</td>
+    <td class="cmd_line_args">6.2.0.1</td>
+    <td class="cmd_line_args">first beta of 6.2</td>
+  </tr>
+  <tr>
+    <td class="cmd_line_args">6.2 Beta 2</td>
+    <td class="cmd_line_args">6.2.0.2</td>
+    <td class="cmd_line_args">second beta of 6.2</td>
+  </tr>
+  <tr>
+    <td class="cmd_line_args">6.2 RC 1</td>
+    <td class="cmd_line_args">6.2.0.51</td>
+    <td class="cmd_line_args">first release candidate of 6.2</td>
+  </tr>
+  <tr>
+    <td class="cmd_line_args">6.2</td>
+    <td class="cmd_line_args">6.2.0.100</td>
+    <td class="cmd_line_args">stable</td>
+  </tr>
+  <tr>
+    <td class="cmd_line_args">6.2.1</td>
+    <td class="cmd_line_args">6.2.1.100</td>
+    <td class="cmd_line_args">stable, a fix for 6.2</td>
+  </tr>
+</table>
+
+<h3>What each part means</h3>
+<ul>
+	<li><b>The first two numbers</b>, like 6.2, are the release. A new release 
+	can have new features.</li>
+	<li><b>The third number</b>, like the last 1 in 6.2.1, is a fix for that 
+	release. It's left out when there is none.</li>
+	<li><b>Beta</b> is a test version of the next release, which can still have 
+	problems. The number after it counts the betas.</li>
+	<li><b>RC</b> is a release candidate. It's the last test before the release: if 
+	no problem is found, it becomes the stable version.</li>
+	<li>A version without Beta or RC is <b>stable</b>, meant for everybody.</li>
+</ul>
+
+<h3>Which version is newer</h3>
+<p>The numbers are compared first, from left to right. If they are the same, a 
+beta is older than a release candidate, and a release candidate is older than the 
+stable version. So 6.2 Beta 1 is newer than 6.1.1, but older than 6.2.</p>
+
+<h3>The Windows number</h3>
+<p>Windows needs four numbers for each program. You can see them as &quot;File 
+version&quot; in the properties of yloader.exe, on the Details page. YLoader 
+calculates them from the version. The first three are the numbers of the version, 
+and the last one says what type of version it is:</p>
+<ul>
+	<li><b>0 to 49</b> - beta. The number is the one of the beta.</li>
+	<li><b>50 to 99</b> - release candidate. The number is 50 plus the one of the 
+	release candidate, so RC 1 is 51.</li>
+	<li><b>100 and up</b> - stable. YLoader uses 100.</li>
+</ul>
+<p>A stable version has the highest number because it comes after its own betas 
+and release candidates. This way Windows has them in the right order too.</p>
+
+<h3>Older versions</h3>
+<p>Versions up to 6.0.0.12 are older than these rules. They were all stable, and 
+had four numbers that were the same everywhere.</p>

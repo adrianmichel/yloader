@@ -59,6 +59,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "doc", "doc", "{CC025A0D-F1D
 		doc\styles.css = doc\styles.css
 		doc\symbols.htm = doc\symbols.htm
 		doc\symbolsfileformat.htm = doc\symbolsfileformat.htm
+		doc\versionnumbers.htm = doc\versionnumbers.htm
 		doc\whatsnew.htm = doc\whatsnew.htm
 		doc\ydoc.cfg = doc\ydoc.cfg
 	EndProjectSection

@@ -12,6 +12,7 @@ This manual is divided in the following sections:
 - \subpage regexformatting
 - \subpage logfile
 - \subpage simpreproc
+- \subpage versionnumbers
 */
 
 
@@ -59,6 +60,10 @@ This manual is divided in the following sections:
 
 /*! \page simpreproc Symbol processing command line utility (symbols.exe)
 	\htmlinclude symbols.htm
+*/
+
+/*! \page versionnumbers Version numbers
+	\htmlinclude versionnumbers.htm
 */
 
 /*! \page settings Settings
