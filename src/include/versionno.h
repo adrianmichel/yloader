@@ -30,9 +30,9 @@ along with this program.If not, see <http://www.gnu.org/licenses/>.
 #define VERSION_MAJOR 6
 #define VERSION_MINOR 1
 #define VERSION_PATCH 0
-#define VERSION_TYPE VERSION_STABLE
+#define VERSION_TYPE VERSION_BETA
 // 1 for Beta 1 or RC 1, 0 for a stable version
-#define VERSION_TYPE_NUMBER 0
+#define VERSION_TYPE_NUMBER 1
 
 // The name shown to users: "6.1", "6.1.1", "6.2 Beta 1" or "6.2 RC 1"
 #if VERSION_PATCH == 0
