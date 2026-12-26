@@ -97,6 +97,9 @@ bool SkippedVersions::contains(const Version& version) const {
 }
 
 void SkippedVersions::set(const Version& version, bool skip) {
+  if (!version.isStable()) {
+    return;
+  }
   if (skip) {
     m_versions.insert(version.toString());
   }

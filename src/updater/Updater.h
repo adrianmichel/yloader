@@ -46,9 +46,9 @@ Only "version" is required. It's written the way users see it, see Version in
 misc.h, and it also says if it's a beta or a release candidate, like "6.2 RC 1".
 
 When the newest version is a beta or a release candidate, the newest stable
-version must be in the list too, for those who don't want betas or skipped this
-one. Older ones should be left out, or somebody who skips the newest version is
-offered the one before it.
+version must be in the list too, for those who don't want betas. Older ones
+should be left out, or somebody who skips the newest version is offered the one
+before it.
 
 The file can change later without breaking the versions that are already out:
 fields that YLoader doesn't know are ignored, and so are entries with a version
@@ -82,7 +82,9 @@ class VersionInfo {
 };
 
 // The versions that the user doesn't want to hear about at startup. Each one is
-// skipped by itself, older and newer versions are still offered.
+// skipped by itself, older and newer versions are still offered. Only stable
+// versions can be skipped: betas and release candidates are all turned on or off
+// by one setting.
 class SkippedVersions {
  private:
   std::set<std::wstring> m_versions;
@@ -93,6 +95,7 @@ class SkippedVersions {
   explicit SkippedVersions(const std::wstring& versions);
 
   bool contains(const yloader::Version& version) const;
+  // does nothing for a beta or a release candidate
   void set(const yloader::Version& version, bool skip);
 
   std::wstring toString() const;

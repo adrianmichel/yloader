@@ -96,11 +96,24 @@ namespace tests
     }
 
     TEST_METHOD(SkipsOnlyTheSkippedVersion) {
-      Assert::AreEqual(L"6.1.1", offered(VERSIONS, L"6.1", true, L"6.2 Beta 1").c_str());
-      Assert::AreEqual(L"", offered(VERSIONS, L"6.1.1", true, L"6.2 Beta 1").c_str());
+      Assert::AreEqual(L"", offered(VERSIONS, L"6.1", false, L"6.1.1").c_str());
       Assert::AreEqual(L"6.2 Beta 1", offered(VERSIONS, L"6.1", true, L"6.1.1").c_str());
-      Assert::AreEqual(L"", offered(VERSIONS, L"6.1", true, L"6.1.1;6.2 Beta 1").c_str());
-      Assert::AreEqual(L"6.3", offered(R"({"versions": [{"version": "6.3"}]})", L"6.1", true, L"6.1.1;6.2 Beta 1").c_str());
+      Assert::AreEqual(L"6.3", offered(R"({"versions": [{"version": "6.3"}]})", L"6.1", true, L"6.1.1").c_str());
+      Assert::AreEqual(L"6.1.1", offered(R"({"versions": [{"version": "6.2"}, {"version": "6.1.1"}]})", L"6.1", true, L"6.2").c_str());
+      Assert::AreEqual(L"", offered(R"({"versions": [{"version": "6.2"}, {"version": "6.1.1"}]})", L"6.1", true, L"6.2;6.1.1").c_str());
+    }
+
+    TEST_METHOD(BetasAndReleaseCandidatesCannotBeSkipped) {
+      Assert::AreEqual(L"6.2 Beta 1", offered(VERSIONS, L"6.1", true, L"6.2 Beta 1").c_str());
+      Assert::AreEqual(L"6.2 Beta 1", offered(VERSIONS, L"6.1", true, L"6.1.1;6.2 Beta 1").c_str());
+      Assert::AreEqual(L"6.1.1", offered(VERSIONS, L"6.1", false, L"6.2 Beta 1").c_str());
+      Assert::AreEqual(L"", offered(VERSIONS, L"6.1", false, L"6.1.1;6.2 Beta 1").c_str());
+      Assert::AreEqual(L"6.2 RC 1", offered(R"({"versions": [{"version": "6.2 RC 1"}]})", L"6.1", true, L"6.2 RC 1").c_str());
+
+      SkippedVersions skipped(L"6.1.1;6.2 Beta 1;6.2 RC 1");
+      Assert::IsFalse(skipped.contains(Version(L"6.2 Beta 1")));
+      skipped.set(Version(L"6.2 Beta 2"), true);
+      Assert::AreEqual(L"6.1.1", skipped.toString().c_str());
     }
 
     TEST_METHOD(OffersWhatComesAfterABeta) {
@@ -119,16 +132,16 @@ namespace tests
       SkippedVersions skipped;
       Assert::AreEqual(L"", skipped.toString().c_str());
 
-      skipped.set(Version(L"6.2 Beta 1"), true);
+      skipped.set(Version(L"6.2"), true);
       skipped.set(Version(L"6.1.0"), true);
       skipped.set(Version(L"6.1"), true);
-      Assert::AreEqual(L"6.1;6.2 Beta 1", skipped.toString().c_str());
+      Assert::AreEqual(L"6.1;6.2", skipped.toString().c_str());
 
       SkippedVersions loaded(skipped.toString());
       Assert::IsTrue(loaded.contains(Version(L"6.1")));
       loaded.set(Version(L"6.1"), false);
       Assert::IsFalse(loaded.contains(Version(L"6.1")));
-      Assert::AreEqual(L"6.2 Beta 1", loaded.toString().c_str());
+      Assert::AreEqual(L"6.2", loaded.toString().c_str());
 
       // changed by hand
       Assert::AreEqual(L"6.1;6.3", SkippedVersions(L" 6.3;;abc;6.2 Preview 1;6.1 ;").toString().c_str());
