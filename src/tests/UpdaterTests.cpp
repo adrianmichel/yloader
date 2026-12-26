@@ -69,11 +69,44 @@ namespace {
     }
     void updateError(const std::wstring& error) override { m_result = L"error: " + error; }
 
-    std::wstring check() {
+    std::wstring check(const ProxySettings& proxy = ProxySettings()) {
+      m_updater.setProxy(proxy);
       m_updater.start();
       m_updater.waitForThread();
       return m_result;
     }
+  };
+}
+
+namespace {
+  // counts the calls
+  class CountingHandler : public UpdaterHandler {
+   public:
+    std::atomic<int> m_checking = 0;
+    std::atomic<int> m_ended = 0;
+
+    void checkingForUpdate() override { ++m_checking; }
+    void updateChecked() override { ++m_ended; }
+    void updateError(const std::wstring&) override { ++m_ended; }
+  };
+
+  // a website that doesn't answer until this is destroyed
+  class SilentServer {
+   private:
+    std::promise<void> m_asked;
+    std::promise<void> m_answer;
+    TestServer m_server;
+
+   public:
+    SilentServer() : m_server([this](const std::string&) {
+      m_asked.set_value();
+      m_answer.get_future().wait();
+      return TestServer::response("200 OK", "", VERSIONS);
+    }) {}
+    ~SilentServer() { m_answer.set_value(); }
+
+    std::wstring address() const { return L"http://" + m_server.address(); }
+    void waitForRequest() { m_asked.get_future().wait(); }
   };
 }
 
@@ -219,6 +252,54 @@ namespace tests
           : TestServer::response("301 Moved Permanently", "Location: /moved\r\n");
       });
       Assert::AreEqual(L"6.2 Beta 1", TestHandler(server.address()).check().c_str());
+    }
+
+    // the proxy is a server in the test that answers in place of the website,
+    // which doesn't exist
+    TEST_METHOD(ChecksThroughTheProxy) {
+      TestServer proxy([](const std::string& request) {
+        return request.find("Proxy-Authorization: Basic dXNlcjpzZWNyZXQ=\r\n") != std::string::npos  // user:secret
+          ? TestServer::response("200 OK", "", VERSIONS)
+          : TestServer::response("407 Proxy Authentication Required", "Proxy-Authenticate: Basic realm=\"test\"\r\n");
+      });
+      Assert::AreEqual(L"6.2 Beta 1", TestHandler(L"updates.test").check({ proxy.address(), L"user", L"secret" }).c_str());
+      Assert::AreEqual(L"error: The proxy server refused the user name or password (error 407), check them in the settings",
+        TestHandler(L"updates.test").check({ proxy.address(), L"user", L"wrong" }).c_str());
+      Assert::IsTrue(proxy.request().find("GET http://updates.test/updates.json?") == 0);
+    }
+
+    TEST_METHOD(ReportsAProxyThatIsNotRunning) {
+      const std::wstring closedAddress = TestServer([](const std::string&) { return std::string(); }).address();
+      Assert::AreEqual(L"error: Can't connect to the proxy server, check its address in the settings",
+        TestHandler(L"updates.test").check({ closedAddress, L"", L"" }).c_str());
+    }
+
+    // as when YLoader is closed during the check
+    TEST_METHOD(StopsWithoutWaitingForTheAnswer) {
+      SilentServer server;
+      CountingHandler handler;
+      const auto start = std::chrono::steady_clock::now();
+      {
+        Updater updater(handler, L"en_us", StringSettable(server.address()), StringSettable());
+        updater.start();
+        server.waitForRequest();
+        updater.stop();
+      }
+      Assert::IsTrue(std::chrono::steady_clock::now() - start < std::chrono::seconds(5));
+      Assert::AreEqual(1, handler.m_checking.load());
+      Assert::AreEqual(0, handler.m_ended.load());
+    }
+
+    TEST_METHOD(DoesNothingIfStoppedBeforeTheCheck) {
+      TestServer server([](const std::string&) { return TestServer::response("200 OK", "", VERSIONS); });
+      CountingHandler handler;
+      {
+        Updater updater(handler, L"en_us", StringSettable(L"http://" + server.address()), StringSettable());
+        updater.stop();
+        updater.start();
+      }
+      Assert::AreEqual(0, handler.m_checking.load());
+      Assert::AreEqual(0, handler.m_ended.load());
     }
 
     TEST_METHOD(ReportsErrors) {

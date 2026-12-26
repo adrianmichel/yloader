@@ -23,6 +23,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #include <string>
 #include <vector>
 
+#include <httprequest.h>
 #include <misc.h>
 #include <thread.h>
 
@@ -55,7 +56,7 @@ fields that YLoader doesn't know are ignored, and so are entries with a version
 that it can't read, for example of a new type. The others are still offered.
 
 Versions up to 6.0.0.12 read http://www.yloader.com/update instead, which has
-another format and can't have betas.
+only one version, written as its Windows number, see VERSIONING.md.
 */
 
 class VersionInfo {
@@ -117,6 +118,7 @@ class AvailableVersions {
                             const SkippedVersions& skipped = SkippedVersions()) const;
 };
 
+// Called by the thread of the updater
 class UpdaterHandler {
  public:
   virtual ~UpdaterHandler() {}
@@ -127,25 +129,64 @@ class UpdaterHandler {
   virtual void updateError(const std::wstring& error) = 0;
 };
 
+// No proxy server if the address is empty
+struct ProxySettings {
+  std::wstring address;
+  std::wstring userName;
+  std::wstring password;
+};
+
 class Updater : public yloader::Thread {
  private:
+  // m_mutex is for these two
   std::shared_ptr<const AvailableVersions> m_versions;
+  ProxySettings m_proxy;
   mutable std::mutex m_mutex;
   UpdaterHandler& m_handler;
   std::wstring m_updateHostName;
   std::wstring m_updateDirectory;
 
-  std::string download() const;
+  // for the members below, and locked while calling the handler
+  std::mutex m_stopMutex;
+  bool m_stopped = false;
+  CurlHTTPRequest* m_request = nullptr;  // null if there is none
+
+  ProxySettings getProxy() const {
+    std::scoped_lock lock(m_mutex);
+    return m_proxy;
+  }
+  std::string download();
+  void setRequest(CurlHTTPRequest* request);
+  // calls the handler, unless stopped
+  template<typename F> void notify(F call) {
+    std::scoped_lock lock(m_stopMutex);
+    if (!m_stopped) {
+      call(m_handler);
+    }
+  }
 
  public:
   // uses https, unless the host name starts with http://
   Updater(UpdaterHandler& handler, const std::wstring& lang, const StringSettable& hostName, const StringSettable& updateDirectory);
+  // stops, and waits for the thread to end
   virtual ~Updater();
+
+  // Cancels the check, and doesn't wait for its thread to end, which can take
+  // about a second, or longer if it's still connecting. The handler is not
+  // called anymore after this returns, so it must be called before the handler
+  // is destroyed.
+  void stop();
 
   // null until a check succeeds
   std::shared_ptr<const AvailableVersions> getVersions() const {
     std::scoped_lock lock(m_mutex);
     return m_versions;
+  }
+
+  // for the checks that start after this
+  void setProxy(const ProxySettings& proxy) {
+    std::scoped_lock lock(m_mutex);
+    m_proxy = proxy;
   }
 
   void run(ThreadContext* context) override;

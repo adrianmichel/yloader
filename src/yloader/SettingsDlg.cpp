@@ -362,6 +362,8 @@ BOOL CSettingsDialog::CreatePage(const PAGE_INFO *pInfo) {
       CDialog *pDlg = (CDialog *)pInfo->pWnd;
       bCode = pDlg->Create(pInfo->nID, this);
       pDlg->ModifyStyle(WS_CAPTION, 0);
+      // lets the Tab key go through all the controls of the page
+      pDlg->ModifyStyleEx(0, WS_EX_CONTROLPARENT);
     }
     else if (pInfo->pWnd->IsKindOf(RUNTIME_CLASS(CWnd))) {  // generic CWnd derived Window
       CWnd *pWnd = (CWnd *)pInfo->pWnd;
@@ -575,8 +577,16 @@ BOOL CSettingsDialog::PreTranslateMessage(MSG *pMsg) {
   ASSERT_VALID(this);
   ASSERT(m_hWnd != NULL);
 
-  // Don't let CDialog process the Escape key.
-  if ((pMsg->message == WM_KEYDOWN) && (pMsg->wParam == VK_ESCAPE)) {
+  // Escape is Cancel also in a page, where the header edit box would keep it
+  if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_ESCAPE && ::IsChild(m_hWnd, pMsg->hwnd)) {
+    PostMessage(WM_COMMAND, IDCANCEL);
+    return TRUE;
+  }
+
+  // Enter on a button presses it, also in a page, instead of pressing OK
+  if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_RETURN && ::IsChild(m_hWnd, pMsg->hwnd) &&
+      (::SendMessage(pMsg->hwnd, WM_GETDLGCODE, 0, 0) & (DLGC_DEFPUSHBUTTON | DLGC_UNDEFPUSHBUTTON))) {
+    ::PostMessage(pMsg->hwnd, BM_CLICK, 0, 0);
     return TRUE;
   }
 

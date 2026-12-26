@@ -158,40 +158,65 @@ Updater::Updater(UpdaterHandler& handler, const std::wstring& lang, const String
 
 constexpr auto UNKNOWN_ERROR = L"Unknown error";
 
-std::string Updater::download() const {
+void Updater::setRequest(CurlHTTPRequest* request) {
+  std::scoped_lock lock(m_stopMutex);
+  m_request = request;
+  if (request && m_stopped) {
+    request->cancel();
+  }
+}
+
+void Updater::stop() {
+  std::scoped_lock lock(m_stopMutex);
+  m_stopped = true;
+  if (m_request) {
+    m_request->cancel();
+  }
+}
+
+std::string Updater::download() {
   const bool http = boost::istarts_with(m_updateHostName, HTTP_PREFIX);
   const std::wstring hostName = http ? m_updateHostName.substr(std::wcslen(HTTP_PREFIX)) : m_updateHostName;
 
   CurlHTTPRequest request(hostName, http, true, true);
   request.setFollowRedirects(true);
 
-  const auto content = request.get(m_updateDirectory + L"?" + getVersionQueryArgs(), L"", USER_AGENT, L"", L"", L"", UPDATE_TIMEOUT);
+  setRequest(&request);
+  const std::shared_ptr<void> clearRequest(nullptr, [this](void*) { setRequest(nullptr); });
+
+  const ProxySettings proxy = getProxy();
+  const auto content = request.get(m_updateDirectory + L"?" + getVersionQueryArgs(), L"", USER_AGENT,
+    proxy.address, proxy.userName, proxy.password, UPDATE_TIMEOUT);
   return content ? *content : std::string();
 }
 
 void Updater::run(yloader::ThreadBase::ThreadContext* context) {
   try {
-    m_handler.checkingForUpdate();
+    notify([](UpdaterHandler& handler) { handler.checkingForUpdate(); });
 
     const auto versions = std::make_shared<const AvailableVersions>(download());
 
     {
-      // not locked while calling the handler, which can ask for the versions
       std::scoped_lock lock(m_mutex);
       m_versions = versions;
     }
 
-    m_handler.updateChecked();
+    notify([](UpdaterHandler& handler) { handler.updateChecked(); });
   }
   catch (const InternetException& e) {
-    m_handler.updateError(e.message());
+    notify([&](UpdaterHandler& handler) { handler.updateError(e.message()); });
   }
   catch (const std::exception& e) {
-    m_handler.updateError(yloader::s2ws(e.what()));
+    notify([&](UpdaterHandler& handler) { handler.updateError(yloader::s2ws(e.what())); });
   }
   catch (...) {
-    m_handler.updateError(UNKNOWN_ERROR);
+    notify([](UpdaterHandler& handler) { handler.updateError(UNKNOWN_ERROR); });
   }
 }
 
-Updater::~Updater() {}
+Updater::~Updater() {
+  stop();
+  if (handle()) {
+    waitForThread();
+  }
+}

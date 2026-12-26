@@ -393,6 +393,8 @@ class CYLoaderView : public CFormView, public Refreshable {
   bool includeBetas() const { return m_includeBetas; }
   void setIncludeBetas(bool include) { m_includeBetas = include; }
 
+  ProxySettings proxySettings() const { return { m_proxyServerAddress, m_proxyServerUserName, m_proxyServerPassword }; }
+
   SkippedVersions skippedVersions() const { return SkippedVersions(m_skippedVersions); }
 
   // saves the choices made in the update window right away

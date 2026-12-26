@@ -34,10 +34,12 @@ After a release, change the version to Beta 0 of the next one, for example 6.2 B
 3. Write the entry for the update file, from `src\installer`:
 
    ```
-   powershell -ExecutionPolicy Bypass -File updatefiles.ps1 -Exe ..\bin\Release\x64\yloader.exe -Date "2027-01-31 12:00" -Description "What is new, shown in the update window."
+   powershell -ExecutionPolicy Bypass -File updatefiles.ps1 -Exe ..\bin\Release\x64\yloader.exe -Date "2027-01-31 12:00" -DescriptionFile notice.txt
    ```
 
-   The script reads the version from `yloader.exe`. It writes `updates-entry.json`, and for a stable version also `update`. By default the link is the download page, `-Link` changes it.
+   `notice.txt` has the text shown in the update window. The window doesn't wrap it, so break the lines yourself: at most 10 lines, of about 75 characters.
+
+   The script reads the version from `yloader.exe`. It writes `updates-entry.json`, and for 6.1 and its betas and release candidates also `update`. By default the link is the download page, `-Link` changes it.
 4. Put the setups on the website first, then change the update files as described below. YLoader offers the new version as soon as they change.
 5. Change the version to Beta 0 of the next release.
 
@@ -58,7 +60,11 @@ After a release, change the version to Beta 0 of the next one, for example 6.2 B
 - When a stable version comes out, remove its betas and release candidates.
 - The version says by itself if it's a beta, so there is no other field for that.
 
-**update** (without an extension) is read by YLoader 6.0.0.12 and older. It has only one version, and must be a stable one, because those can't read the name of a beta. It changes for the last time for 6.1: who installs 6.1 is told about later versions by updates.json. For later versions, ignore the `update` file that the script writes.
+**update** (without an extension) is read by YLoader 6.0.0.12 and older. It has only one version, and tells everybody who has those about it, also if it's a beta:
+
+- It has the Windows number instead of the name: 6.1.0.1 for 6.1 Beta 1, and 6.1.0.100 for 6.1. Those versions can't read the name of a beta. Never use just 6.1 for the stable version, because they read it as 6.1.0.0, which is lower than 6.1.0.1. Then nobody who chose to be told only about newer versions than the beta would be told about 6.1.
+- They only show the number, so the description must say if it's a beta.
+- It changes for each beta and release candidate of 6.1, and for the last time for 6.1 itself. Who installs any of these is told about later versions by updates.json. The script doesn't write the file for later versions.
 
 To try the files before publishing them, use [fakeupdates.ps1](src/tests/fakeupdates.ps1).
 

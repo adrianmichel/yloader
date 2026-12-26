@@ -6,6 +6,7 @@
 ;Include Modern UI
 
   !include "MUI2.nsh"
+  !include "WinVer.nsh"
 
 ;--------------------------------
 ;General
@@ -76,6 +77,18 @@
   VIAddVersionKey /LANG=${LANG_ENGLISH} "LegalCopyright" "Copyright (c) YLoader.com"
   VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "${YLOADER_VERSION}"
   VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductVersion" "${YLOADER_VERSION}"
+
+;--------------------------------
+;Before anything else
+
+;YLoader doesn't start on a Windows older than 10, so stop before an older YLoader
+;that still works there is replaced
+Function .onInit
+  ${IfNot} ${AtLeastWin10}
+    MessageBox MB_OK|MB_ICONSTOP "YLoader needs Windows 10 or later, so it can't be installed here. Nothing was changed. If you already have an older version of YLoader, it still works." /SD IDOK
+    Abort
+  ${EndIf}
+FunctionEnd
 
 ;--------------------------------
 ;Installer Sections
