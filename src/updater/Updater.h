@@ -172,8 +172,9 @@ class Updater : public yloader::Thread {
   virtual ~Updater();
 
   // Cancels the check, and doesn't wait for its thread to end, which can take
-  // about a second. The handler is not called anymore after this returns, so it
-  // must be called before the handler is destroyed.
+  // about a second, or longer if it's still connecting. The handler is not
+  // called anymore after this returns, so it must be called before the handler
+  // is destroyed.
   void stop();
 
   // null until a check succeeds

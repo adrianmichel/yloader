@@ -81,10 +81,18 @@ std::wstring getLogFileName() {
              : makeFileName(getLogFileDirectory(), LOG_FILE, L"log");
 }
 BOOL CYLoaderApp::ExitInstance() {
-  // waits for the update check to end, because it uses miscwin
-  m_updater.reset();
-  // uninit miscwin
-  uninit();
+  // The update check uses miscwin, so it must end first. It has been canceled,
+  // but if it's still looking for the server or connecting to it, it can go on
+  // for about 20 seconds. Then it's left alone, and ends with the program.
+  constexpr DWORD UPDATER_WAIT = 2000;  // milliseconds
+  if (m_updater && !m_updater->waitForThread(UPDATER_WAIT)) {
+    new std::shared_ptr<Updater>(m_updater);  // not deleted, its thread uses it
+  }
+  else {
+    m_updater.reset();
+    // uninit miscwin
+    uninit();
+  }
   __super::ExitInstance();
   return TRUE;
 }
