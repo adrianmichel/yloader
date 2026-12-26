@@ -6,6 +6,8 @@ You can find the complete product documentation and download the most recent sta
 
 **Email info@yloader.com with any questions or feedback**
 
+To change the version or make a release, see [VERSIONING.md](VERSIONING.md).
+
 ## License
 YLoader is free open-source software distributed under the Terms and Conditions of the GNU General Public License (GPL) version 3 or (at your option) any later version.
 

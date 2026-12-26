@@ -18,8 +18,10 @@ along with this program.If not, see <http://www.gnu.org/licenses/>.
 #define STR_EXPAND(tok) #tok
 #define STR(tok) STR_EXPAND(tok)
 
-// The types of a version. The values are used in the Windows version number,
-// see FILEVER.
+// The last part of the Windows version number is 0 to 49 for a beta, 50 to 99
+// for a release candidate, and 100 for a stable version. It's never typed, see
+// FILEVER. What the versions mean is explained in doc/versionnumbers.htm, and
+// how to make a new one in VERSIONING.md.
 #define VERSION_BETA 0
 #define VERSION_RC 50
 #define VERSION_STABLE 100
