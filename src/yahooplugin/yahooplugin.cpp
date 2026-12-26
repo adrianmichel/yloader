@@ -175,18 +175,6 @@ AttemptResult attemptResult(const yloader::Request& request) {
   }
 }
 
-bool isAboutSymbol(AttemptResult result) {
-  switch (result) {
-    case AttemptResult::unauthorized:
-    case AttemptResult::too_many_requests:
-    case AttemptResult::proxy_error:
-    case AttemptResult::canceled:
-      return false;
-    default:
-      return true;
-  }
-}
-
 // about the last getData call of each thread
 thread_local bool symbolError = true;
 
@@ -211,6 +199,12 @@ YDSPLUGIN_API const TCHAR* getData(const TCHAR* symbol, const TCHAR* startDate,
                          period, !testServer().empty());
 
     if (req.run()) {
+      if (req.response()->empty()) {
+        // the server closed the connection without answering
+        LOG(log_error, L"empty answer");
+        str = std::make_shared<std::wstring>(L"No answer from the server");
+        return AttemptResult::other_error;
+      }
       LOG(log_info, L"Request succeeded");
       str = yloader::removeLines(*req.response(), 1, L"\n" );
       return AttemptResult::ok;
@@ -222,7 +216,7 @@ YDSPLUGIN_API const TCHAR* getData(const TCHAR* symbol, const TCHAR* startDate,
   }, retries);
 
   error = result != AttemptResult::ok;
-  symbolError = isAboutSymbol(result);
+  symbolError = result == AttemptResult::no_data;
 
   if (result == AttemptResult::canceled) {
     str = std::make_shared<std::wstring>(L"Request canceled");

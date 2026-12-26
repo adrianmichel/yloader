@@ -84,8 +84,8 @@ YDSPLUGIN_API void setHTTPRequestTimeout(unsigned int);
 // again when the server refuses requests, until cancelData is called.
 YDSPLUGIN_API void setWaitWhenRefused(bool wait);
 // Optional, called after getData returns an error, on the same thread. Should
-// return false if the error is not about that symbol, for example if the server
-// refuses all the requests.
+// return true only if the server has no data for that symbol. The next sessions
+// may skip it, so any error that could go away should return false.
 YDSPLUGIN_API bool isSymbolError();
 
 // this is usually the company name

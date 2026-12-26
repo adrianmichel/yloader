@@ -331,11 +331,10 @@ class PriceDataException {
   const bool m_symbolError;
 
  public:
-  PriceDataException(const std::wstring& message, bool symbolError = true) : m_message(message), m_symbolError(symbolError) {}
+  PriceDataException(const std::wstring& message, bool symbolError = false) : m_message(message), m_symbolError(symbolError) {}
 
   const std::wstring& message() const { return m_message; }
-  // false if the error is not about the symbol, for example if the data source
-  // refuses all the requests
+  // true only if the data source has no data for the symbol
   bool symbolError() const { return m_symbolError; }
 };
 

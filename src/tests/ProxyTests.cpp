@@ -199,6 +199,19 @@ namespace tests
 
 // only the Debug plugin can use a test server
 #ifdef _DEBUG
+    TEST_METHOD(YahooPluginReportsAnEmptyAnswer) {
+      // a connection closed without an answer, and an answer without data
+      for (const std::string answer : {std::string(), TestServer::response("200 OK")}) {
+        TestServer proxy([=](const std::string&) { return answer; });
+        PluginSettings settings(proxy.address(), L"", L"");
+
+        bool error = false;
+        YPluginString data(yahooPlugin()->getData(L"MSFT", yloader::DateRange(), daily, true, error), yahooPlugin().get());
+        Assert::IsTrue(error);
+        Assert::AreEqual(L"No answer from the server", data.to_wstring());
+      }
+    }
+
     TEST_METHOD(YahooPluginDownloadsThroughTheProxy) {
       const std::string prices = R"({"chart":{"result":[{"timestamp":[1704205800]}],"error":null}})";
       TestProxy proxy(USER_AUTHORIZATION, prices);

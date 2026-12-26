@@ -930,11 +930,10 @@
             list file name. If set, it will save all symbols with errors
             during the current session into this file, otherwise will
             not save the these symbols. The folder of the file must
-            exist. If -I is 1, the symbols that
-            failed only because the data source refused the requests
-            (error 401 or 429), because of the proxy server, or because
-            the session was canceled, are not saved, because they would
-            be skipped the next time. Can be used together with
+            exist. If -I is 1, only the symbols that the data
+            source has no data for (error 404) are saved. The symbols
+            that failed for any other reason, such as a lost connection,
+            are not saved, because they would be skipped the next time. Can be used together with
             arguments -H and -I for more control over how to save and
             use the error symbols file.</td>
           <td class="cmd_line_args">yloader -B ""\errors.txt""</td>
