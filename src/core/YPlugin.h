@@ -38,12 +38,14 @@ class YPluginInfo : public yloader::Info {
   const std::wstring m_shortName;
   const std::wstring m_developerURL;
   const std::wstring m_developerName;
-  const yloader::Version m_version;
+  // The versions of a plugin are only texts, since plugins made by others can
+  // number their versions in another way than YLoader.
+  const std::wstring m_version;
   const std::wstring m_email;
   const std::wstring m_updateURL;
   const std::wstring m_helpURL;
   const std::wstring m_developerEmail;
-  const yloader::Version m_apiVersion;
+  const std::wstring m_apiVersion;
   const std::wstring m_firstDate;
 
  public:
@@ -68,9 +70,9 @@ class YPluginInfo : public yloader::Info {
 
   const std::wstring& developerURL() const { return m_developerURL; }
   const std::wstring& developerName() const { return m_developerName; }
-  std::wstring version() const { return m_version.toString(); }
+  const std::wstring& version() const { return m_version; }
   const std::wstring& shortName() const { return m_shortName; }
-  std::wstring apiVersion() const { return m_apiVersion.toString(); }
+  const std::wstring& apiVersion() const { return m_apiVersion; }
   const std::wstring& developerEmail() const { return m_developerEmail; }
   const std::wstring& firstDate() const { return m_firstDate; }
 };
@@ -107,10 +109,6 @@ class YPlugin : public YPluginBase, public YPluginInfo {
     }
     catch (const HInstanceException& e) {
       LOG(log_debug, path, L" HInstanceException exception last error: ", e.getLastError());
-      throw yloader::PluginException();
-    }
-    catch (const yloader::VersionException& ve) {
-      LOG(log_error, path, L"  doesn't have version info (or malformed info): ", ve.message());
       throw yloader::PluginException();
     }
     catch (const HInstanceMethodException& e) {
