@@ -34,8 +34,10 @@ After a release, change the version to Beta 0 of the next one, for example 6.2 B
 3. Write the entry for the update file, from `src\installer`:
 
    ```
-   powershell -ExecutionPolicy Bypass -File updatefiles.ps1 -Exe ..\bin\Release\x64\yloader.exe -Date "2027-01-31 12:00" -Description "What is new, shown in the update window."
+   powershell -ExecutionPolicy Bypass -File updatefiles.ps1 -Exe ..\bin\Release\x64\yloader.exe -Date "2027-01-31 12:00" -DescriptionFile notice.txt
    ```
+
+   `notice.txt` has the text shown in the update window. The window doesn't wrap it, so break the lines yourself: at most 10 lines, of about 75 characters.
 
    The script reads the version from `yloader.exe`. It writes `updates-entry.json`, and for 6.1 and its betas and release candidates also `update`. By default the link is the download page, `-Link` changes it.
 4. Put the setups on the website first, then change the update files as described below. YLoader offers the new version as soon as they change.

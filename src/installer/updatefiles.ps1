@@ -4,7 +4,11 @@ each release, after building it:
 
   powershell -ExecutionPolicy Bypass -File updatefiles.ps1 `
     -Exe ..\bin\Release\x64\yloader.exe -Date "2027-01-31 12:00" `
-    -Description "What is new, shown in the update window."
+    -DescriptionFile notice.txt
+
+The description is shown in the update window. Its lines are shown as they are in
+the text file. The window doesn't wrap them, and has room for 10 lines of about 75
+characters. Use -Description "..." instead for a short one.
 
 It reads the version from yloader.exe, so that it doesn't have to be typed, and
 writes in the current folder, or in the one given with -OutDir:
@@ -20,7 +24,8 @@ See VERSIONING.md.
 param(
   [Parameter(Mandatory = $true)][string]$Exe,
   [Parameter(Mandatory = $true)][datetime]$Date,
-  [Parameter(Mandatory = $true)][string]$Description,
+  [string]$Description,
+  [string]$DescriptionFile,
   [string]$Link = 'https://www.yloader.com/dload/',
   [string]$OutDir = '.'
 )
@@ -35,6 +40,22 @@ if ($version -match ' 0$') {
 }
 if ($Link -notmatch '^https?://') {
   throw "$Link is not a web address"
+}
+
+if ([bool]$Description -eq [bool]$DescriptionFile) {
+  throw 'Give either -Description or -DescriptionFile'
+}
+if ($DescriptionFile) {
+  # UTF-8, also without a byte order mark
+  $Description = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $DescriptionFile).ProviderPath)
+}
+$lines = $Description.Trim() -split '\r?\n'
+$Description = $lines -join "`r`n"
+if (-not $Description) {
+  throw 'The description is empty'
+}
+if ($lines.Count -gt 10 -or ($lines | Where-Object { $_.Length -gt 75 })) {
+  Write-Warning "The description may not fit in the update window: use at most 10 lines of 75 characters."
 }
 
 $OutDir = (Resolve-Path -LiteralPath $OutDir).ProviderPath
