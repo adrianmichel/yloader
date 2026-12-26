@@ -23,8 +23,7 @@
     <b>Download Directory</b>: 
     select the directory where downloaded data will be saved. The data for each 
     symbol will be saved in a file with the name of the symbol and the extension 
-    selected in the Options dialog (see the Options 
-    section). The data path can be entered by typing it, by selecting it in the 
+    selected on the Output page of the Settings dialog. The data path can be entered by typing it, by selecting it in the 
     Data Path dialog, by dragging and dropping it from an Explorer window, or 
     from the command line (see the Command Line 
     section).</li>
@@ -67,8 +66,8 @@ the data, either all available data or a specific range. Each time the applicati
 	splits.</li>
 		<li><b>Validate
     prices</b> - when checked will verify that each bar has valid data (high &gt; 
-	open, close, high etc). The Options dialog contains extra settings used to 
-	fine tune the validation process - see the Options dialog section.</li>
+	open, close, high etc). The Validation page of the Settings dialog contains 
+	extra settings used to fine tune the validation process.</li>
 	</ul></li>
     <li>
 
@@ -76,9 +75,7 @@ the data, either all available data or a specific range. Each time the applicati
         used to save all downloaded data to a single file. Click this button to select a file the
         single data file name. The file name can also be entered by typing it
         directly into the associated edit box, by dragging and dropping from an
-        Explorer window, or from the command line (see the Command Line section). Also, a list of most
-        recently used eight output files is available by clicking on the side arrow
-        down button. If this field is left empty, the single data file will not be generated.
+        Explorer window, or from the command line (see the Command Line section). If this field is left empty, the single data file will not be generated.
     </li>
     <li>
         <img border="0" src="viewoutputfilebtn.png" width="31" height="27">
@@ -91,14 +88,15 @@ the data, either all available data or a specific range. Each time the applicati
 
 	<ul>
 		<li>the data source: Yahoo</li>
-		<li>duplicates), </li>
-		<li>previous number if the session has been canceled) and their percentage of 
+		<li>total number of symbols in the list (excluding duplicates),</li>
+		<li>total number of symbols processed (which can be lower than the 
+	previous number if the session has been canceled) and their percentage of 
 	the total number of symbols</li>
-		<li>which were processed without errors and their percentage of the total number 
+		<li>total number of symbols which were processed without errors and their percentage of the total number 
 	of symbols</li>
-		<li>and their percentage of the total number of symbols,</li>
-		<li>duration, </li>
-		<li>or canceling when a session is in 
+		<li>total number of errors, and their percentage of the total number of symbols,</li>
+		<li>the session duration,</li>
+		<li>the current status: downloading or canceling when a session is in 
 	progress, or completed or canceled for finished sessions</li>
 	</ul></li>
 	<li><b>The download progress bar - </b>shows graphically the downloading 
