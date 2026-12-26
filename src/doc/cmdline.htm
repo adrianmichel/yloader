@@ -331,15 +331,11 @@
           <td class="cmd_line_args" width="1215">Instructs the
             downloader which datasource to use to download the data. The
             datasource name can be incomplete as long as it uniquely
-            identifies it, for example "y", "ya" "go" are all valid
+            identifies it, for example "y" and "ya" are both valid
             datasource names. Also, the name is case insensitive, so
             both "y" and "Y" will identify Yahoo as datasource.</td>
           <td class="cmd_line_args">yloader -n "Y"<br>
-            yloader -n "yahoo" <br>
-            yloader -n "goo" )<br>
-            yloader -n "4389DD"
-            <p>Note: the last example will set Google as plugin based on
-              its id.</p>
+            yloader -n "yahoo"
           </td>
         </tr>
         <tr>
@@ -1076,8 +1072,7 @@
     <div class="sample"> yloadercl.exe --symbolsfile "c:\symbols
       files\nasdaq.txt" --datapath "c:\data" --datasource "yahoo" </div>
     <p><span style="font-weight: 400"><b>3. Set several options (adjust
-          off, all available off, update on, validate prices off, data
-          source Google)and auto-start a downloading session.</b></span></p>
+          off, all available off, update on, validate prices off) and auto-start a downloading session.</b></span></p>
     <div class="sample">yloader.exe -j 0 -l 0 -u 1 -v 0 -o 1 -a</div>
     <p><span style="font-weight: 400"><b>4. Set several options in a
           configuration file</b></span></p>
