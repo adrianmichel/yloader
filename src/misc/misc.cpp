@@ -23,6 +23,8 @@ along with this program.If not, see <http://www.gnu.org/licenses/>.
 #include <math.h>
 #include <clocale>
 #include <locale>
+#include <regex>
+#include <boost/algorithm/string.hpp>
 #include "stringformat.h"
 
 using namespace yloader;
@@ -1007,53 +1009,79 @@ static_assert(VERSION_TYPE == VERSION_BETA || VERSION_TYPE == VERSION_RC || VERS
 static_assert(VERSION_TYPE == VERSION_STABLE ? VERSION_TYPE_NUMBER == 0 : VERSION_TYPE_NUMBER >= 0 && VERSION_TYPE_NUMBER < 50,
               "A beta or a release candidate can be 0 to 49, a stable version has no such number");
 
-MISC_API Version const Version::CURRENT(WVERSION_NAME);
+const Version Version::CURRENT(VERSION_MAJOR, VERSION_MINOR, VERSION_PATCH, static_cast<Version::Type>(VERSION_TYPE), VERSION_TYPE_NUMBER);
 
-Version::Version() : Version(0, 0, 0, 0) {}
+constexpr unsigned int MAX_VERSION_NUMBER = 65535;  // the limit in Windows
+constexpr unsigned int MAX_TYPE_NUMBER = 49;
 
-yloader::Version::Version(const std::wstring& version)
-    : Version() {
-  parse(version.c_str());
-}
+Version::Version(const std::wstring& version)
+    : Version(0, 0, 0, Type::STABLE, 0) {
+  // 2 or 3 numbers, then either a fourth number or a type with its number
+#define VERSION_NUMBER L"(0|[1-9][0-9]{0,4})"
+  static const std::wregex format(VERSION_NUMBER L"\\." VERSION_NUMBER L"(?:\\." VERSION_NUMBER L")?(?:\\." VERSION_NUMBER L"| (beta|rc) (0|[1-9][0-9]?))?",
+                                  std::regex_constants::icase);
 
-MISC_API Version::Version(const TCHAR* version)
-    : Version() {
-  parse(version);
-}
+  std::wsmatch parts;
+  if (!std::regex_match(version, parts, format)) {
+    throw VersionException(version + L" is not a version");
+  }
 
-Version::Version(unsigned int major, unsigned int minor, unsigned int revision, unsigned int build)
-    : m_major(major), m_minor(minor), m_revision(revision), m_build(build) {}
+  const auto number = [&parts](size_t n) { return parts[n].matched ? static_cast<unsigned int>(std::stoul(parts[n])) : 0; };
 
-MISC_API void Version::parse(const TCHAR* version) {
-  if (version != nullptr && _tcslen(version) > 0) {
-    Tokenizer tokens(version, VERSION_SEPARATORS);
+  m_major = number(1);
+  m_minor = number(2);
+  m_patch = number(3);
 
-    try {
-      for (size_t n = 0; n < tokens.size(); ++n) {
-        unsigned int value = boost::lexical_cast<unsigned int>(tokens[n]);
-        switch (n) {
-          case 0:
-            m_major = value;
-            break;
-          case 1:
-            m_minor = value;
-            break;
-          case 2:
-            m_revision = value;
-            break;
-          case 3:
-            m_build = value;
-            break;
-          default:
-            throw VersionException(std::wstring(version) + L" - too many version elements");
-        }
-      }
-    }
-    catch (const boost::bad_lexical_cast& e) {
-      const char* what = e.what();
-      throw VersionException(std::wstring(version) + L", " + yloader::s2ws(e.what()));
+  if (parts[5].matched) {
+    m_type = boost::iequals(parts[5].str(), L"beta") ? Type::BETA : Type::RC;
+    m_number = number(6);
+    if (isOld() || m_number > MAX_TYPE_NUMBER) {
+      throw VersionException(version + L" is not a version");
     }
   }
+  else {
+    m_number = number(4);
+    if (parts[4].matched && !isOld()) {
+      throw VersionException(version + L" has too many numbers");
+    }
+  }
+
+  if ((std::max)({m_major, m_minor, m_patch, m_number}) > MAX_VERSION_NUMBER) {
+    throw VersionException(version + L" has a number that is too big");
+  }
+}
+
+std::wstring Version::toString() const {
+  std::wostringstream o;
+  o << m_major << L"." << m_minor;
+
+  const bool fourNumbers = isOld() && m_number != 0;
+  if (m_patch != 0 || fourNumbers) {
+    o << L"." << m_patch;
+  }
+  if (fourNumbers) {
+    o << L"." << m_number;
+  }
+
+  if (m_type == Type::BETA) {
+    o << L" Beta " << m_number;
+  }
+  else if (m_type == Type::RC) {
+    o << L" RC " << m_number;
+  }
+  return o.str();
+}
+
+std::array<unsigned int, 4> Version::getWindowsNumber() const {
+  return {m_major, m_minor, m_patch, isOld() ? m_number : static_cast<unsigned int>(m_type) + m_number};
+}
+
+// The Windows number, because a name can have spaces
+MISC_API std::wstring yloader::getVersionQueryArgs() {
+  const auto number = Version::CURRENT.getWindowsNumber();
+  std::wostringstream o;
+  o << L"version=" << number[0] << L"," << number[1] << L"," << number[2] << L"," << number[3] << L"&lang=" << LANG;
+  return o.str();
 }
 
 MISC_API Seconds::Seconds(double seconds)

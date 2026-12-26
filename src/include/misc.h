@@ -62,6 +62,10 @@ along with this program.If not, see <http://www.gnu.org/licenses/>.
 #endif
 
 
+#include <array>
+#include <compare>
+#include <tuple>
+
 #include "datetime.h"
 #include "sharedptr.h"
 #include "strings.h"
@@ -273,123 +277,71 @@ class VersionException {
   const std::wstring& message() const { return m_message; }
 };
 /**
- * Version contains:
- *	- major
-        - minor
-        - revision
-        - build
-        - beta (optional)
-
-        When comparing two version, everything else being equal,
-        the one without beta is higher than the one with beta
+ * A version has up to three numbers and a type: beta, release candidate or
+ * stable. Betas and release candidates also have a number of their own. It's
+ * always written the same way: "6.1", "6.1.1", "6.2 Beta 1", "6.2 RC 1".
+ *
+ * The order is given by the three numbers first, then by the type, then by the
+ * number of the beta or release candidate:
+ * 6.1 < 6.1.1 < 6.2 Beta 1 < 6.2 Beta 2 < 6.2 RC 1 < 6.2 < 6.2.1
+ *
+ * Versions before 6.1 were all stable and had up to four numbers: "6.0.0.12".
  */
 class MISC_API Version {
+ public:
+  // in this order, and with the values used in the Windows version number
+  enum class Type : unsigned int {
+    BETA = VERSION_BETA,
+    RC = VERSION_RC,
+    STABLE = VERSION_STABLE
+  };
+
+  // the version of this YLoader, from versionno.h
+  static const Version CURRENT;
+
+  /**
+   * Reads a version written like the ones above, in upper or lower case. "6.1.0"
+   * is the same as "6.1".
+   *
+   * Throws VersionException if it's anything else.
+   */
+  explicit Version(const std::wstring& version);
+
+  bool isStable() const { return m_type == Type::STABLE; }
+  Type getType() const { return m_type; }
+
+  // not defaulted, because the compiler doesn't export that from a dll
+  std::strong_ordering operator<=>(const Version& version) const { return members() <=> version.members(); }
+  bool operator==(const Version& version) const { return members() == version.members(); }
+
+  // The name shown to users, which can be read back into the same version
+  std::wstring toString() const;
+
+  // The four numbers that Windows needs, for example 6.2.0.1 for 6.2 Beta 1,
+  // 6.2.0.51 for 6.2 RC 1 and 6.2.0.100 for 6.2. They have the same order as
+  // the versions.
+  std::array<unsigned int, 4> getWindowsNumber() const;
+
  private:
   unsigned int m_major;
   unsigned int m_minor;
-  unsigned int m_revision;
-  unsigned int m_build;
-#define VERSION_SEPARATOR L"."
-#define VERSION_SEPARATORS VERSION_SEPARATOR L","
+  unsigned int m_patch;
+  Type m_type;
+  // of the beta or release candidate, or the fourth number before 6.1
+  unsigned int m_number;
 
- private:
-  void parse(const TCHAR* version);
+  Version(unsigned int major, unsigned int minor, unsigned int patch, Type type, unsigned int number)
+      : m_major(major), m_minor(minor), m_patch(patch), m_type(type), m_number(number) {}
 
- public:
-  static const Version CURRENT;
-  /**
-   * Default constructor - sets the current version from the package version
-   * string
-   */
-  Version();
-  /**
-   * Constructor - takes the 4 values that define a version as parameters
-   *
-   * @param major
-   * @param minor
-   * @param build
-   * @param revision
-   */
-  Version(unsigned int major, unsigned int minor, unsigned int revision,
-          unsigned int build);
+  // in the order in which they are compared
+  auto members() const { return std::tie(m_major, m_minor, m_patch, m_type, m_number); }
 
-  /**
-   * Constructor from string. Ex: "2.0.25.10"
-   * accepts anything in between 1 and 4 fields:
-   * 1
-   * 1.2
-   * 1.2.3
-   * 1.2.3.4
-   */
-  Version(const std::wstring& version);
-  Version(const TCHAR* version);
-
-  /**
-   * Returns the major number
-   *
-   * @return the major number
-   */
-  unsigned int major() const { return m_major; }
-
-  /**
-   * Returns the minor number
-   *
-   * @return the minor number
-   */
-  unsigned int minor() const { return m_minor; }
-
-  /**
-   * returns the revision number
-   *
-   * @return the revision number
-   */
-  unsigned int revision() const { return m_revision; }
-  /**
-   * returns the build number
-   *
-   * @return the build number
-   */
-  unsigned int build() const { return m_build; }
-
-  bool operator>(const Version& version) const {
-    return m_major > version.major()
-               ? true
-               : m_major < version.major()
-                     ? false
-                     : m_minor > version.minor()
-                           ? true
-                           : m_minor < version.minor()
-                                 ? false
-                                 : m_revision > version.revision()
-                                       ? true
-                                       : m_revision < version.revision()
-                                             ? false
-                                             : m_build > version.build();
-  }
-
-  operator bool() const { return m_major > 0; }
-
-  std::wstring toShortString() const {
-    std::wostringstream o;
-    o << major() << VERSION_SEPARATOR << minor();
-    return o.str();
-  }
-
-  // Leaves out trailing zero parts: 6.1.0.0 -> "6.1", 6.1.2.0 -> "6.1.2".
-  // Major and minor are always shown. The result parses back to the same
-  // version, since missing parts are read as 0.
-  std::wstring toString() const {
-    std::wostringstream o;
-    o << toShortString();
-    if (revision() != 0 || build() != 0) {
-      o << VERSION_SEPARATOR << revision();
-    }
-    if (build() != 0) {
-      o << VERSION_SEPARATOR << build();
-    }
-    return o.str();
-  }
+  // before 6.1, when versions had four numbers and no type
+  bool isOld() const { return m_major < 6 || (m_major == 6 && m_minor == 0); }
 };
+
+// The part of a web address that tells the YLoader website which version this is
+MISC_API std::wstring getVersionQueryArgs();
 
 #if defined(_WIN64)
 constexpr auto BUILD_TYPE = L"64 bit";

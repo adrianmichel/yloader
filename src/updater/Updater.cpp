@@ -24,8 +24,6 @@ using namespace std;
 
 constexpr auto VERSIONS = "versions";
 constexpr auto VERSION = "version";
-constexpr auto BETA = "beta";
-constexpr auto TITLE = "title";
 constexpr auto DESCRIPTION = "description";
 constexpr auto RELEASE_DATE = "release_date";
 constexpr auto DOWNLOAD_URL = "update_url";
@@ -39,13 +37,6 @@ namespace {
   std::wstring getText(const json& object, const char* name) {
     const auto i = object.find(name);
     return i != object.end() && i->is_string() ? s2ws(i->get<std::string>()) : std::wstring();
-  }
-
-  // Anything other than true or false must be a mistake. It counts as a beta,
-  // so that a beta is never offered as a final version.
-  bool getBeta(const json& object) {
-    const auto i = object.find(BETA);
-    return i != object.end() && !i->is_null() && !(i->is_boolean() && !i->get<bool>());
   }
 
   std::shared_ptr<DateTime> getDate(const json& object) {
@@ -68,21 +59,21 @@ namespace {
     return boost::istarts_with(url, L"https://") || boost::istarts_with(url, L"http://") ? url : DEFAULT_DOWNLOAD_URL;
   }
 
-  // 0 if the text is not a version
-  Version getVersion(const std::wstring& version) {
+  // nothing if the text is not a version
+  std::optional<Version> getVersion(const std::wstring& version) {
     try {
       return Version(version);
     }
     catch (const VersionException& e) {
       LOG(log_error, L"Wrong version: ", e.message());
-      return Version();
+      return std::nullopt;
     }
   }
 }
 
-VersionInfo::VersionInfo(const Version& version, bool beta, const std::wstring& title,
-                         std::shared_ptr<DateTime> releaseDate, const std::wstring& description, const std::wstring& downloadUrl)
-    : m_version(version), m_beta(beta), m_title(title), m_releaseDate(releaseDate), m_description(description), m_downloadUrl(downloadUrl) {}
+VersionInfo::VersionInfo(const Version& version, std::shared_ptr<DateTime> releaseDate, const std::wstring& description,
+                         const std::wstring& downloadUrl)
+    : m_version(version), m_releaseDate(releaseDate), m_description(description), m_downloadUrl(downloadUrl) {}
 
 shared_ptr<yloader::DateTime> VersionInfo::getCurrentBuildInfo() {
   const IMAGE_NT_HEADERS* nt_header = (const IMAGE_NT_HEADERS*)((char*)&__ImageBase + __ImageBase.e_lfanew);
@@ -90,18 +81,13 @@ shared_ptr<yloader::DateTime> VersionInfo::getCurrentBuildInfo() {
   return std::make_shared< yloader::DateTime >(nt_header->FileHeader.TimeDateStamp);
 }
 
-std::wstring VersionInfo::getName() const {
-  const std::wstring name = m_title.empty() ? m_version.toString() : m_title + L" (" + m_version.toString() + L")";
-  return m_beta && !boost::icontains(m_title, L"beta") ? name + L" (beta)" : name;
-}
-
 SkippedVersions::SkippedVersions(const std::wstring& versions) {
   std::vector<std::wstring> parts;
   boost::split(parts, versions, boost::is_any_of(SKIPPED_VERSIONS_SEPARATOR));
   for (const auto& part : parts) {
-    const Version version = ::getVersion(boost::trim_copy(part));
+    const auto version = ::getVersion(boost::trim_copy(part));
     if (version) {
-      set(version, true);
+      set(*version, true);
     }
   }
 }
@@ -131,10 +117,9 @@ AvailableVersions::AvailableVersions(const std::string& content) {
 
   for (const json& entry : root[VERSIONS]) {
     if (entry.is_object()) {
-      const Version version = ::getVersion(getText(entry, VERSION));
+      const auto version = ::getVersion(getText(entry, VERSION));
       if (version) {
-        m_versions.push_back(VersionInfo(version, getBeta(entry), getText(entry, TITLE), getDate(entry),
-                                         getText(entry, DESCRIPTION), ::getDownloadUrl(entry)));
+        m_versions.push_back(VersionInfo(*version, getDate(entry), getText(entry, DESCRIPTION), ::getDownloadUrl(entry)));
       }
     }
   }
@@ -143,7 +128,7 @@ AvailableVersions::AvailableVersions(const std::string& content) {
 const VersionInfo* AvailableVersions::newest(const Version& current, bool includeBetas, const SkippedVersions& skipped) const {
   const VersionInfo* newest = nullptr;
   for (const auto& version : m_versions) {
-    if ((includeBetas || !version.isBeta()) && !skipped.contains(version.getVersion()) &&
+    if ((includeBetas || version.getVersion().isStable()) && !skipped.contains(version.getVersion()) &&
         version.getVersion() > (newest ? newest->getVersion() : current)) {
       newest = &version;
     }
@@ -172,7 +157,7 @@ std::string Updater::download() const {
   CurlHTTPRequest request(hostName, http, true, true);
   request.setFollowRedirects(true);
 
-  const auto content = request.get(m_updateDirectory + L"?" + VERSION_QUERY_ARGS, L"", USER_AGENT, L"", L"", L"", UPDATE_TIMEOUT);
+  const auto content = request.get(m_updateDirectory + L"?" + getVersionQueryArgs(), L"", USER_AGENT, L"", L"", L"", UPDATE_TIMEOUT);
   return content ? *content : std::string();
 }
 

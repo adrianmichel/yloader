@@ -35,18 +35,17 @@ using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using yloader::Version;
 
 namespace {
-  // 6.1.9.1 is a beta, the others are final versions
   constexpr const char* VERSIONS = R"({"versions": [
     {"version": "6.1", "release_date": "2027-01-10T12:00:00", "description": "First", "update_url": "https://www.yloader.com/dload/"},
-    {"version": "6.1.9.1", "beta": true, "release_date": "2027-03-01T12:00:00", "description": "Test this", "update_url": "https://www.yloader.com/beta/"},
-    {"version": "6.1.1", "beta": false, "release_date": "2027-02-01T12:00:00", "description": "Second", "update_url": "https://www.yloader.com/dload/"}
+    {"version": "6.2 Beta 1", "release_date": "2027-03-01T12:00:00", "description": "Test this", "update_url": "https://www.yloader.com/beta/"},
+    {"version": "6.1.1", "release_date": "2027-02-01T12:00:00", "description": "Second", "update_url": "https://www.yloader.com/dload/"}
   ]})";
 
   // the name of the version offered, empty if there is none
   std::wstring offered(const std::string& content, const wchar_t* current, bool includeBetas = true, const wchar_t* skipped = L"") {
     const AvailableVersions versions(content);
     const VersionInfo* newest = versions.newest(Version(current), includeBetas, SkippedVersions(skipped));
-    return newest ? newest->getName() : L"";
+    return newest ? newest->getVersion().toString() : L"";
   }
 
   // a list with only one version, made of these fields
@@ -66,7 +65,7 @@ namespace {
     void checkingForUpdate() override {}
     void updateChecked() override {
       const VersionInfo* newest = m_updater.getVersions()->newest(Version(L"6.0.0.12"), true);
-      m_result = newest ? newest->getName() : L"none";
+      m_result = newest ? newest->getVersion().toString() : L"none";
     }
     void updateError(const std::wstring& error) override { m_result = L"error: " + error; }
 
@@ -85,58 +84,61 @@ namespace tests
   public:
 
     TEST_METHOD(OffersTheNewestVersion) {
-      Assert::AreEqual(L"6.1.9.1 (beta)", offered(VERSIONS, L"6.0.0.12").c_str());
-      Assert::AreEqual(L"", offered(VERSIONS, L"6.1.9.1").c_str());
+      Assert::AreEqual(L"6.2 Beta 1", offered(VERSIONS, L"6.0.0.12").c_str());
+      Assert::AreEqual(L"", offered(VERSIONS, L"6.2 Beta 1").c_str());
       Assert::AreEqual(L"", offered(VERSIONS, L"6.3").c_str());
       Assert::AreEqual(L"", offered(R"({"versions": []})", L"6.1").c_str());
     }
 
-    TEST_METHOD(WithoutBetasOffersTheNewestFinalVersion) {
+    TEST_METHOD(WithoutBetasOffersTheNewestStableVersion) {
       Assert::AreEqual(L"6.1.1", offered(VERSIONS, L"6.1", false).c_str());
       Assert::AreEqual(L"", offered(VERSIONS, L"6.1.1", false).c_str());
+      Assert::AreEqual(L"6.1.1", offered(R"({"versions": [{"version": "6.2 RC 1"}, {"version": "6.1.1"}]})", L"6.1", false).c_str());
     }
 
     TEST_METHOD(SkipsOnlyTheSkippedVersion) {
-      Assert::AreEqual(L"6.1.1", offered(VERSIONS, L"6.1", true, L"6.1.9.1").c_str());
-      Assert::AreEqual(L"", offered(VERSIONS, L"6.1.1", true, L"6.1.9.1").c_str());
-      Assert::AreEqual(L"6.1.9.1 (beta)", offered(VERSIONS, L"6.1", true, L"6.1.1").c_str());
-      Assert::AreEqual(L"", offered(VERSIONS, L"6.1", true, L"6.1.1;6.1.9.1").c_str());
-      Assert::AreEqual(L"6.3", offered(R"({"versions": [{"version": "6.3"}]})", L"6.1", true, L"6.1.1;6.1.9.1").c_str());
+      Assert::AreEqual(L"6.1.1", offered(VERSIONS, L"6.1", true, L"6.2 Beta 1").c_str());
+      Assert::AreEqual(L"", offered(VERSIONS, L"6.1.1", true, L"6.2 Beta 1").c_str());
+      Assert::AreEqual(L"6.2 Beta 1", offered(VERSIONS, L"6.1", true, L"6.1.1").c_str());
+      Assert::AreEqual(L"", offered(VERSIONS, L"6.1", true, L"6.1.1;6.2 Beta 1").c_str());
+      Assert::AreEqual(L"6.3", offered(R"({"versions": [{"version": "6.3"}]})", L"6.1", true, L"6.1.1;6.2 Beta 1").c_str());
     }
 
-    TEST_METHOD(OffersTheFinalVersionAfterABeta) {
-      Assert::AreEqual(L"6.2", offered(R"({"versions": [{"version": "6.2"}]})", L"6.1.9.1").c_str());
-    }
-
-    TEST_METHOD(ShowsTheTitle) {
-      Assert::AreEqual(L"6.2 Beta 1 (6.1.9.1)", offered(R"({"versions": [{"version": "6.1.9.1", "beta": true, "title": "6.2 Beta 1"}]})", L"6.1").c_str());
-      Assert::AreEqual(L"Test (6.1.9.1) (beta)", offered(R"({"versions": [{"version": "6.1.9.1", "beta": true, "title": "Test"}]})", L"6.1").c_str());
-      Assert::AreEqual(L"Final (6.2)", offered(R"({"versions": [{"version": "6.2", "title": "Final"}]})", L"6.1").c_str());
+    TEST_METHOD(OffersWhatComesAfterABeta) {
+      const auto offeredAfter = [](const wchar_t* current, const std::string& newVersion) {
+        return offered("{\"versions\": [{\"version\": \"" + newVersion + "\"}]}", current);
+      };
+      Assert::AreEqual(L"6.2 Beta 2", offeredAfter(L"6.2 Beta 1", "6.2 Beta 2").c_str());
+      Assert::AreEqual(L"6.2 RC 1", offeredAfter(L"6.2 Beta 1", "6.2 RC 1").c_str());
+      Assert::AreEqual(L"6.2", offeredAfter(L"6.2 Beta 1", "6.2").c_str());
+      Assert::AreEqual(L"6.2", offeredAfter(L"6.2 RC 1", "6.2").c_str());
+      Assert::AreEqual(L"", offeredAfter(L"6.2 Beta 1", "6.1.1").c_str());
+      Assert::AreEqual(L"", offeredAfter(L"6.2", "6.2 RC 1").c_str());
     }
 
     TEST_METHOD(SkippedVersionsAreSavedAsText) {
       SkippedVersions skipped;
       Assert::AreEqual(L"", skipped.toString().c_str());
 
-      skipped.set(Version(L"6.1.9.1"), true);
-      skipped.set(Version(L"6.1.0.0"), true);
+      skipped.set(Version(L"6.2 Beta 1"), true);
+      skipped.set(Version(L"6.1.0"), true);
       skipped.set(Version(L"6.1"), true);
-      Assert::AreEqual(L"6.1;6.1.9.1", skipped.toString().c_str());
+      Assert::AreEqual(L"6.1;6.2 Beta 1", skipped.toString().c_str());
 
       SkippedVersions loaded(skipped.toString());
       Assert::IsTrue(loaded.contains(Version(L"6.1")));
       loaded.set(Version(L"6.1"), false);
       Assert::IsFalse(loaded.contains(Version(L"6.1")));
-      Assert::AreEqual(L"6.1.9.1", loaded.toString().c_str());
+      Assert::AreEqual(L"6.2 Beta 1", loaded.toString().c_str());
 
       // changed by hand
-      Assert::AreEqual(L"6.1;6.3", SkippedVersions(L" 6.3;;abc;6.1 ;").toString().c_str());
+      Assert::AreEqual(L"6.1;6.3", SkippedVersions(L" 6.3;;abc;6.2 Preview 1;6.1 ;").toString().c_str());
     }
 
     TEST_METHOD(ReadsAllTheFields) {
       const AvailableVersions versions(VERSIONS);
       const VersionInfo* beta = versions.newest(Version(L"6.1"), true);
-      Assert::IsTrue(beta->isBeta());
+      Assert::AreEqual(L"6.2 Beta 1", beta->getVersion().toString().c_str());
       Assert::AreEqual(L"Test this", beta->getDescription().c_str());
       Assert::AreEqual(L"https://www.yloader.com/beta/", beta->getDownloadUrl().c_str());
       Assert::AreEqual(L"2027-Mar-01 12:00:00", beta->getReleaseDate()->to_simple_string().c_str());
@@ -146,36 +148,49 @@ namespace tests
       const AvailableVersions versions = oneVersion(R"("version": "6.2")");
       const VersionInfo* version = versions.newest(Version(L"6.1"), false);
       Assert::IsNotNull(version);
-      Assert::IsFalse(version->isBeta());
       Assert::IsTrue(version->getReleaseDate() == nullptr);
       Assert::AreEqual(L"", version->getDescription().c_str());
       Assert::AreEqual(L"https://www.yloader.com/dload/", version->getDownloadUrl().c_str());
     }
 
     TEST_METHOD(AcceptsWrongFields) {
-      const AvailableVersions versions = oneVersion(R"("version": "6.2", "beta": "yes", "release_date": "soon", "description": 5, "update_url": "file.exe")");
-      // something other than true or false is a beta
-      Assert::IsNull(versions.newest(Version(L"6.1"), false));
-      const VersionInfo* version = versions.newest(Version(L"6.1"), true);
+      const AvailableVersions versions = oneVersion(R"("version": "6.2", "release_date": "soon", "description": 5, "update_url": "file.exe")");
+      const VersionInfo* version = versions.newest(Version(L"6.1"), false);
       Assert::IsNotNull(version);
       Assert::IsTrue(version->getReleaseDate() == nullptr);
       Assert::AreEqual(L"", version->getDescription().c_str());
       Assert::AreEqual(L"https://www.yloader.com/dload/", version->getDownloadUrl().c_str());
     }
 
-    TEST_METHOD(LeavesOutEntriesWithoutAVersion) {
-      Assert::AreEqual(L"6.2", offered(R"({"versions": [5, {}, {"version": "x"}, {"version": 7}, {"version": "7.0.0.0.1"}, {"version": "6.2"}]})", L"6.1").c_str());
+    // a newer website can have more in the file
+    TEST_METHOD(IgnoresUnknownFields) {
+      Assert::AreEqual(L"6.2", offered(R"({"format": 2, "versions": [{"version": "6.2", "type": "beta", "beta": true, "title": "Other", "files": [{"size": 5}]}]})",
+        L"6.1", false).c_str());
+    }
+
+    TEST_METHOD(LeavesOutEntriesThatItCannotRead) {
+      Assert::AreEqual(L"6.2 Beta 1", offered(R"({"versions": [5, null, [], {}, {"version": "x"}, {"version": 7}, {"version": 7.1}, {"version": null},
+        {"version": ["7.0"]}, {"version": "7.0 Preview 1"}, {"version": "7.0.0.100"}, {"version": "7.99999999999999999999"}, {"version": ""},
+        {"version": "6.2 Beta 1"}, {"version": "6.1.1"}]})", L"6.1").c_str());
+    }
+
+    TEST_METHOD(AcceptsVeryDeepNesting) {
+      constexpr size_t DEPTH = 100000;
+      const std::string deep = std::string(DEPTH, '[') + std::string(DEPTH, ']');
+      Assert::AreEqual(L"6.2", offered("{\"versions\": [" + deep + ", {\"version\": " + deep + "}, {\"version\": \"6.2\", \"description\": " + deep + "}]}", L"6.1").c_str());
+      Assert::ExpectException<std::exception>([] { AvailableVersions versions(std::string(DEPTH, '[')); });
     }
 
     TEST_METHOD(RefusesOtherAnswers) {
-      for (const char* content : { "", "<html></html>", "[]", "{}", R"({"versions": 5})", R"({"version": "6.2"})", R"({"versions": [)" }) {
+      for (const char* content : { "", "<html></html>", "[]", "{}", R"({"versions": 5})", R"({"version": "6.2"})", R"({"versions": [)", R"({"versions": {"version": "6.2"}})", R"({"versions": null})",
+        R"({"versions": [{"version": "6.2"}], "x": 1e999999})", "{\"versions\": [{\"version\": \"6.2\xff\"}]}", "null", "5", "\"6.2\"" }) {
         Assert::ExpectException<std::exception>([content] { AvailableVersions versions(content); });
       }
     }
 
     TEST_METHOD(ReadsTheVersionsFromTheWebsite) {
       TestServer server([](const std::string&) { return TestServer::response("200 OK", "", VERSIONS); });
-      Assert::AreEqual(L"6.1.9.1 (beta)", TestHandler(server.address()).check().c_str());
+      Assert::AreEqual(L"6.2 Beta 1", TestHandler(server.address()).check().c_str());
       Assert::IsTrue(server.request().find("GET /updates.json?") == 0);
     }
 
@@ -185,7 +200,7 @@ namespace tests
           ? TestServer::response("200 OK", "", VERSIONS)
           : TestServer::response("301 Moved Permanently", "Location: /moved\r\n");
       });
-      Assert::AreEqual(L"6.1.9.1 (beta)", TestHandler(server.address()).check().c_str());
+      Assert::AreEqual(L"6.2 Beta 1", TestHandler(server.address()).check().c_str());
     }
 
     TEST_METHOD(ReportsErrors) {

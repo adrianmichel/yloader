@@ -55,7 +55,7 @@ END_MESSAGE_MAP()
 BOOL CUpdateDlg::OnInitDialog() {
   CDialogEx::OnInitDialog();
 
-  if (m_newVersion.isBeta()) {
+  if (!m_newVersion.getVersion().isStable()) {
     SetWindowText(L"New YLoader Beta Version Available!");
     m_betaNote = L"This is a beta, a test version that can still have problems.";
   }
@@ -67,7 +67,7 @@ BOOL CUpdateDlg::OnInitDialog() {
   m_currentVersionInfo =
       (yloader::Version::CURRENT.toString() + L", built on " + VersionInfo::getCurrentBuildInfo()->to_simple_string()).c_str();
 
-  m_newVersionInfo = (m_newVersion.getName() +
+  m_newVersionInfo = (m_newVersion.getVersion().toString() +
       (m_newVersion.getReleaseDate() ? L", built on " + m_newVersion.getReleaseDate()->to_simple_string() : L"")).c_str();
 
   m_labelCurrentVersion.setBold();

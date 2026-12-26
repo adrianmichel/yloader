@@ -344,7 +344,7 @@ afx_msg LRESULT CMainFrame::OnYmUpdateChecked(WPARAM wParam, LPARAM lParam) {
   const VersionInfo* newest = versions->newest(Version::CURRENT, includeBetas, m_autoUpdating ? skipped : SkippedVersions());
 
   if (newest) {
-    m_wndStatusBar.SetPaneText(0, (L"New version available: "s + newest->getName()).c_str());
+    m_wndStatusBar.SetPaneText(0, (L"New version available: "s + newest->getVersion().toString()).c_str());
 
     CUpdateDlg updateDlg(*newest, getView()->getCheckForUpdatesAtStartup(), includeBetas, skipped.contains(newest->getVersion()));
     if (updateDlg.DoModal() == IDOK) {
@@ -353,7 +353,7 @@ afx_msg LRESULT CMainFrame::OnYmUpdateChecked(WPARAM wParam, LPARAM lParam) {
     }
   }
   else if (const VersionInfo* skippedVersion = versions->newest(Version::CURRENT, includeBetas)) {
-    m_wndStatusBar.SetPaneText(0, (L"Skipped version: "s + skippedVersion->getName()).c_str());
+    m_wndStatusBar.SetPaneText(0, (L"Skipped version: "s + skippedVersion->getVersion().toString()).c_str());
   }
   else {
     m_wndStatusBar.SetPaneText(0, LATEST_VERSION);
@@ -401,12 +401,12 @@ afx_msg LRESULT CMainFrame::OnYmUpdateError(WPARAM wParam, LPARAM lParam) {
 
 #define YGQD_DOCUMENTATION YLOADER_URL L"/doc/index.html"
 #define RELEASE_NOTES_DIRECTORY L"release-notes"
-#define RELEASE_NOTES_QUERY YLOADER_URL L"/" RELEASE_NOTES_DIRECTORY L"?" VERSION_QUERY_ARGS
-#define YLOADER_HOME YLOADER_URL L"?" VERSION_QUERY_ARGS
+#define RELEASE_NOTES YLOADER_URL L"/" RELEASE_NOTES_DIRECTORY L"?"
+#define YLOADER_HOME YLOADER_URL L"?"
 #define YLOADER_ON_GITHUB L"https://www.github.com/adrianmichel/yloader"
 
 void CMainFrame::OnHelpYgqdhome() {
-  HINSTANCE h = ShellExecute(0, 0, YLOADER_HOME, 0, 0, SW_SHOWNORMAL);
+  HINSTANCE h = ShellExecute(0, 0, (YLOADER_HOME + getVersionQueryArgs()).c_str(), 0, 0, SW_SHOWNORMAL);
 }
 
 void CMainFrame::OnHelpEmailygqdsupport() {
@@ -422,7 +422,7 @@ void CMainFrame::OnHelp() {
 }
 
 void CMainFrame::OnHelpReleasenotes() {
-  HINSTANCE h = ShellExecute(0, 0, RELEASE_NOTES_QUERY, 0, 0, SW_SHOWNORMAL);
+  HINSTANCE h = ShellExecute(0, 0, (RELEASE_NOTES + getVersionQueryArgs()).c_str(), 0, 0, SW_SHOWNORMAL);
 }
 
 void CMainFrame::OnHelpYloaderongithub() {

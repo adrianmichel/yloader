@@ -60,4 +60,3 @@ along with this program.If not, see <http://www.gnu.org/licenses/>.
 #define STRPRODUCT_NAME _T(STRCOMPANYNAME)
 #define YLOADER_URL L"https://www.yloader.com"
 #define LANG L"en_us"
-#define VERSION_QUERY_ARGS L"version=" WVERSION_NAME L"&lang=" LANG

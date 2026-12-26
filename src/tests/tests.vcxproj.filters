@@ -36,6 +36,9 @@
     <ClCompile Include="UpdaterTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="VersionTests.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="YahooDataTests.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

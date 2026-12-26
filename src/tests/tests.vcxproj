@@ -180,6 +180,7 @@
     <ClCompile Include="ProxyTests.cpp" />
     <ClCompile Include="tests.cpp" />
     <ClCompile Include="UpdaterTests.cpp" />
+    <ClCompile Include="VersionTests.cpp" />
     <ClCompile Include="YahooDataTests.cpp" />
   </ItemGroup>
   <ItemGroup>

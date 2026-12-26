@@ -130,7 +130,7 @@ class ConsoleUpdaterHandler : public UpdaterHandler {
     const VersionInfo* newest = versions->newest(Version::CURRENT, m_includeBetas);
     if (newest) {
       printLine(L"Your version: " + Version::CURRENT.toString() + L", released on " + VersionInfo::getCurrentBuildInfo()->to_simple_string());
-      printLine(L"New version available: " + newest->getName() +
+      printLine(L"New version available: " + newest->getVersion().toString() +
         (newest->getReleaseDate() ? L", released on " + newest->getReleaseDate()->to_simple_string() : L""));
       printLine(L"Go to " + newest->getDownloadUrl() + L" to download new version");
     }
