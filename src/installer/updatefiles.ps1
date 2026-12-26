@@ -11,8 +11,9 @@ writes in the current folder, or in the one given with -OutDir:
 
 - updates-entry.json, the entry to put in "versions" in updates.json, which is
   read by YLoader 6.1 and later
-- update, only for a stable version: the whole file read by YLoader 6.0.0.12 and
-  older. They can't read the name of a beta or of a release candidate.
+- update, only for 6.1 and its betas and release candidates: the whole file read
+  by YLoader 6.0.0.12 and older. It has the Windows number, such as 6.1.0.1 for
+  6.1 Beta 1, because they can't read the name of a beta.
 
 See VERSIONING.md.
 #>
@@ -29,7 +30,6 @@ $version = (Get-Item -LiteralPath $Exe).VersionInfo.ProductVersion
 if ($version -cnotmatch '^\d+\.\d+(\.\d+)?( (Beta|RC) \d+)?$') {
   throw "$Exe has the version '$version', which is not the name of a YLoader version"
 }
-$stable = -not $Matches[2]
 if ($version -match ' 0$') {
   throw "$version is only for builds between releases, and must not be published"
 }
@@ -56,9 +56,13 @@ $entry = [ordered]@{
 
 Write-Host "YLoader $version"
 Write-Json 'updates-entry.json' $entry
-if ($stable) {
+if ($version -cmatch '^6\.1( (Beta|RC) \d+)?$') {
+  # Always the Windows number, also for 6.1 itself: 6.0.0.12 reads "6.1" as
+  # 6.1.0.0, which is lower than the 6.1.0.1 of the first beta
+  $file = (Get-Item -LiteralPath $Exe).VersionInfo
+  $entry.version = '{0}.{1}.{2}.{3}' -f $file.FileMajorPart, $file.FileMinorPart, $file.FileBuildPart, $file.FilePrivatePart
   Write-Json 'update' $entry
 }
 else {
-  Write-Host "The old update file is not written, because YLoader 6.0.0.12 can't read this version. Keep the one on the website."
+  Write-Host "The old update file is only for 6.1, its betas and its release candidates, so it's not written. Keep the one on the website."
 }

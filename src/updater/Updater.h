@@ -56,7 +56,7 @@ fields that YLoader doesn't know are ignored, and so are entries with a version
 that it can't read, for example of a new type. The others are still offered.
 
 Versions up to 6.0.0.12 read http://www.yloader.com/update instead, which has
-another format and can't have betas.
+only one version, written as its Windows number, see VERSIONING.md.
 */
 
 class VersionInfo {
