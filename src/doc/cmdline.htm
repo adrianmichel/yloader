@@ -367,8 +367,7 @@
         <tr>
           <td class="cmd_line_args" width="111"><b>-t</b></td>
           <td class="cmd_line_args" width="113"><b>--startdate</b></td>
-          <td class="cmd_line_args" width="67">0 to disable<br>
-            1 to enable </td>
+          <td class="cmd_line_args" width="67">a date as "mm/dd/yyyy" </td>
           <td class="cmd_line_args" width="48">optional</td>
           <td class="cmd_line_args" width="57">optional<br>
             (default - earliest date available)</td>
@@ -383,16 +382,15 @@
         <tr>
           <td class="cmd_line_args" width="111"><b>-e</b></td>
           <td class="cmd_line_args" width="113"><b>--enddate</b></td>
-          <td class="cmd_line_args" width="67">0 to disable<br>
-            1 to enable</td>
+          <td class="cmd_line_args" width="67">a date as "mm/dd/yyyy"</td>
           <td class="cmd_line_args" width="48">optional</td>
           <td class="cmd_line_args" width="57">optional<br>
             (default - most recent date available)</td>
           <td class="cmd_line_args" width="1215">Sets the end date of
             the downloading range. The format is "mm/dd/yyyy" where mm
             is the month (1-12), dd is the day (1-31) and yyyy is the
-            year. An empty quoted string can be set to most recent
-            available end date. See also -l and -u.</td>
+            year. An empty quoted string can be set to specify the
+            most recent available end date. See also -l and -u.</td>
           <td class="cmd_line_args">yloader -e "1/1/2008"<br>
             yloader -e ""</td>
         </tr>
@@ -968,7 +966,7 @@
             1 - append to error symbols file</td>
           <td class="cmd_line_args" width="48">optional</td>
           <td class="cmd_line_args" width="57">optional<br>
-            (default - 1</td>
+            (default - 1)</td>
           <td class="cmd_line_args" width="1215">Instructs the
             downloader to append new error symbols to the existing error
             symbols file (if any), if set to 1, or to create a new error
@@ -986,7 +984,7 @@
             1 - ignore symbols in error symbols list</td>
           <td class="cmd_line_args" width="48">optional</td>
           <td class="cmd_line_args" width="57">optional<br>
-            (default - 1</td>
+            (default - 1)</td>
           <td class="cmd_line_args" width="1215">Instructs the
             downloader to ignore symbols that appear in the error
             symbols list file (if any), during a downloading session, ,
@@ -999,12 +997,11 @@
         <tr>
           <td class="cmd_line_args" width="111"><b>-J</b></td>
           <td class="cmd_line_args" width="113"><b>--ignoresymbolslist</b></td>
-          <td class="cmd_line_args" width="67">file name containing
-            symbols to be ignored<br>
-            no file name</td>
+          <td class="cmd_line_args" width="67">name of a file
+            containing symbols to be ignored</td>
           <td class="cmd_line_args" width="48">optional</td>
           <td class="cmd_line_args" width="57">optional<br>
-            (default - 1</td>
+            (default - no file name)</td>
           <td class="cmd_line_args" width="1215">If set to the name of a
             file containing a list of symbols, these symbols will be
             ignored during a downloading session even if they appear in
@@ -1026,10 +1023,10 @@
           <td class="cmd_line_args" width="48">optional</td>
           <td class="cmd_line_args" width="57">optional<br>
             (default - no log file name)</td>
-          <td class="cmd_line_args" width="1215">Sets the the log file
+          <td class="cmd_line_args" width="1215">Sets the log file
             name. If set, it will save the current session activity log
             with this name, otherwise will not save the activity log.
-            Can be used together with argument -z for more control over
+            Can be used together with argument -T for more control over
             how to save the log file.</td>
           <td class="cmd_line_args">yloader -g "\yloader.log"</td>
         </tr>
@@ -1040,7 +1037,7 @@
             1 - log only error events</td>
           <td class="cmd_line_args" width="48">optional</td>
           <td class="cmd_line_args" width="57">optional<br>
-            (default - log everything)</td>
+            (default - log only errors)</td>
           <td class="cmd_line_args" width="1215">Instructs the
             downloader to only log error events during a downloading
             session</td>
@@ -1058,7 +1055,7 @@
             downloader to append log statements for new sessions to the
             existing log file if set to 1, or to reset the log file
             every time a new session starts. </td>
-          <td class="cmd_line_args">yloader -z 1</td>
+          <td class="cmd_line_args">yloader -T 1</td>
         </tr>
       </tbody>
     </table>
