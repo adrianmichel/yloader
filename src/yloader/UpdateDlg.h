@@ -59,6 +59,8 @@ class CUpdateDlg : public CDialogEx {
   BOOL m_skip;
   VersionInfo m_newVersion;
 
+  void hideSkip();
+
  public:
   // what the user chose, valid after OK
   bool getCheckAtStartup() const { return m_checkAtStartup != FALSE; }

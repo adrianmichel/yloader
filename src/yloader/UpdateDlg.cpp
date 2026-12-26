@@ -52,6 +52,26 @@ void CUpdateDlg::DoDataExchange(CDataExchange* pDX) {
 BEGIN_MESSAGE_MAP(CUpdateDlg, CDialogEx)
 END_MESSAGE_MAP()
 
+// Only a stable version can be skipped. The description gets the free space.
+void CUpdateDlg::hideSkip() {
+  CWnd* skip = GetDlgItem(IDC_CHECK_SKIP_VERSION);
+  CWnd* link = GetDlgItem(IDC_MFCLINK_UPDATE_LINK);
+  CRect skipRect, nextRect, linkRect, descriptionRect;
+  skip->GetWindowRect(&skipRect);
+  GetDlgItem(IDC_CHECK_INCLUDE_BETAS)->GetWindowRect(&nextRect);
+  link->GetWindowRect(&linkRect);
+  m_description.GetWindowRect(&descriptionRect);
+  const int space = nextRect.top - skipRect.top;
+
+  skip->ShowWindow(SW_HIDE);
+  linkRect.OffsetRect(0, space);
+  ScreenToClient(&linkRect);
+  link->MoveWindow(&linkRect);
+  descriptionRect.bottom += space;
+  ScreenToClient(&descriptionRect);
+  m_description.MoveWindow(&descriptionRect);
+}
+
 BOOL CUpdateDlg::OnInitDialog() {
   CDialogEx::OnInitDialog();
 
@@ -64,6 +84,10 @@ BOOL CUpdateDlg::OnInitDialog() {
       SetWindowText(L"New YLoader Release Candidate Available!");
       m_betaNote = L"This is a release candidate, the last test before the release.";
       break;
+  }
+
+  if (!m_newVersion.getVersion().isStable()) {
+    hideSkip();
   }
 
   m_description.SetWindowText(m_newVersion.getDescription().empty()
