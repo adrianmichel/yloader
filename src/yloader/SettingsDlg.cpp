@@ -577,8 +577,9 @@ BOOL CSettingsDialog::PreTranslateMessage(MSG *pMsg) {
   ASSERT_VALID(this);
   ASSERT(m_hWnd != NULL);
 
-  // Don't let CDialog process the Escape key.
-  if ((pMsg->message == WM_KEYDOWN) && (pMsg->wParam == VK_ESCAPE)) {
+  // Escape is Cancel also in a page, where the header edit box would keep it
+  if (pMsg->message == WM_KEYDOWN && pMsg->wParam == VK_ESCAPE && ::IsChild(m_hWnd, pMsg->hwnd)) {
+    PostMessage(WM_COMMAND, IDCANCEL);
     return TRUE;
   }
 
