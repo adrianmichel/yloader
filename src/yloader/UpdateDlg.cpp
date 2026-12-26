@@ -55,9 +55,15 @@ END_MESSAGE_MAP()
 BOOL CUpdateDlg::OnInitDialog() {
   CDialogEx::OnInitDialog();
 
-  if (!m_newVersion.getVersion().isStable()) {
-    SetWindowText(L"New YLoader Beta Version Available!");
-    m_betaNote = L"This is a beta, a test version that can still have problems.";
+  switch (m_newVersion.getVersion().getType()) {
+    case yloader::Version::Type::BETA:
+      SetWindowText(L"New YLoader Beta Version Available!");
+      m_betaNote = L"This is a beta, a test version that can still have problems.";
+      break;
+    case yloader::Version::Type::RC:
+      SetWindowText(L"New YLoader Release Candidate Available!");
+      m_betaNote = L"This is a release candidate, the last test before the release.";
+      break;
   }
 
   m_description.SetWindowText(m_newVersion.getDescription().empty()
