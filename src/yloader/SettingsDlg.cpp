@@ -362,6 +362,8 @@ BOOL CSettingsDialog::CreatePage(const PAGE_INFO *pInfo) {
       CDialog *pDlg = (CDialog *)pInfo->pWnd;
       bCode = pDlg->Create(pInfo->nID, this);
       pDlg->ModifyStyle(WS_CAPTION, 0);
+      // lets the Tab key go through all the controls of the page
+      pDlg->ModifyStyleEx(0, WS_EX_CONTROLPARENT);
     }
     else if (pInfo->pWnd->IsKindOf(RUNTIME_CLASS(CWnd))) {  // generic CWnd derived Window
       CWnd *pWnd = (CWnd *)pInfo->pWnd;
