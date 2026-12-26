@@ -87,7 +87,6 @@ namespace tests
       Assert::AreEqual(L"6.2 Beta 1", offered(VERSIONS, L"6.0.0.12").c_str());
       Assert::AreEqual(L"", offered(VERSIONS, L"6.2 Beta 1").c_str());
       Assert::AreEqual(L"", offered(VERSIONS, L"6.3").c_str());
-      Assert::AreEqual(L"", offered(R"({"versions": []})", L"6.1").c_str());
     }
 
     TEST_METHOD(WithoutBetasOffersTheNewestStableVersion) {
@@ -184,6 +183,12 @@ namespace tests
     TEST_METHOD(RefusesOtherAnswers) {
       for (const char* content : { "", "<html></html>", "[]", "{}", R"({"versions": 5})", R"({"version": "6.2"})", R"({"versions": [)", R"({"versions": {"version": "6.2"}})", R"({"versions": null})",
         R"({"versions": [{"version": "6.2"}], "x": 1e999999})", "{\"versions\": [{\"version\": \"6.2\xff\"}]}", "null", "5", "\"6.2\"" }) {
+        Assert::ExpectException<std::exception>([content] { AvailableVersions versions(content); });
+      }
+    }
+
+    TEST_METHOD(RefusesAListWithoutAVersionThatItCanRead) {
+      for (const char* content : { R"({"versions": []})", R"({"versions": [5, {"version": "7.0 Preview 1"}]})" }) {
         Assert::ExpectException<std::exception>([content] { AvailableVersions versions(content); });
       }
     }
