@@ -51,7 +51,7 @@
     <p>where <b>&lt;executable_name&gt;</b> is:</p>
     <ul>
       <li><b>yloader.exe</b> for the GUI version </li>
-      <li><b>ylodercl.exe</b> for the console version.</li>
+      <li><b>yloadercl.exe</b> for the console version.</li>
     </ul>
     <p> Each argument is specified using a name - either short: one
       letter preceded by "-" (ex: <b>-a</b>), or long: a string
@@ -63,7 +63,7 @@
       will be accepted as it is unambiguously referring to <b>--autostart.</b></p>
     <p> Most arguments require a value following the argument name. The
       argument name and value must be separated by one or more spaces or
-      tabs. The value can can be optionally surrounded by quotes if it
+      tabs. The value can be optionally surrounded by quotes if it
       must contain spaces (for example a path or file name). Some
       arguments do not require a value, and they can be followed
       immediately by another argument name.</p>
@@ -99,7 +99,7 @@
           <li>backslash: <b>\\</b></li>
         </ul>
         <p>This allows more complex strings to be entered despite the
-          the command line or configuration file limitations.</p>
+          command line or configuration file limitations.</p>
         <p>For example a data file header on two lines can be specified
           as: "<b>data file header line1\ndata file header line2</b>"</p>
       </li>
@@ -149,7 +149,7 @@
       the configuration file (see the supported arguments table below
       for a description of long names). Abbreviated argument names are
       accepted as long as they are not ambiguous (ex: <b>con </b>
-      which will be interepreted as <b>connections)</b></p>
+      which will be interpreted as <b>connections)</b></p>
     <p>Arguments that normally do not require a value (such as
       autostart, autoexit, nodateseparator etc.) can also be set in the
       configuration file, in which case only the argument name will be
@@ -158,16 +158,16 @@
         autostart</b></div>
     <p>All argument name and value rules that apply to arguments passed
       on the command line, also apply to arguments passed in
-      configuraiton files. For example, values can be surrounded by
+      configuration files. For example, values can be surrounded by
       quotes or not, string values can contain escaped characters, etc.</p>
     <p>Lines that start with <b>#, </b>which are generally used for
-      descriptinve comments, as well as empty lines, are allowed in
+      descriptive comments, as well as empty lines, are allowed in
       configuration files, and ignored by YLoader</p>
-    <p>Passing arguments in a configuration files has several advantages
+    <p>Passing arguments in a configuration file has several advantages
       over passing them on the command line:</p>
     <ul>
       <li>configuration files are visually cleaner and clearer than the
-        corresponding command line./li&gt; </li>
+        corresponding command line.</li>
       <li>comments can be used to enhance clarity</li>
       <li>can contain arguments that are frequently used so they won't
         have to be re-entered each time</li>
@@ -683,7 +683,7 @@
         <tr>
           <td class="cmd_line_args"><b>-L</b>
           </td>
-          <td class="cmd_line_args"><b>-fixeddecimalscount</b>
+          <td class="cmd_line_args"><b>--fixeddecimalscount</b>
           </td>
           <td class="cmd_line_args">integer
           </td>
@@ -703,7 +703,7 @@
         <tr>
           <td class="cmd_line_args"><b>-U</b>
           </td>
-          <td class="cmd_line_args"><b>-decimalseparator</b>
+          <td class="cmd_line_args"><b>--decimalseparator</b>
           </td>
           <td class="cmd_line_args">a string of one or more characters
           </td>
