@@ -9,12 +9,14 @@ Mainly, these settings allow to filter out symbols found in an automatically gen
   <li>
 	<b>Error symbols file</b> - if this edit field is set to a valid file name that the current user can create and modify, YLoader will save all symbols that have caused errors during a downloading session, to that file. The folder of the file must exist, otherwise YLoader shows a message at the end of the session. If this field is not set, the error symbols file is not created. If <b>Ignore symbols in error symbols file during download</b> is checked, the symbols that failed only because the data source refused the requests (error 401 or 429), because of the proxy server, or because the session was canceled, are not saved, because they would be skipped the next time, although nothing is wrong with them. They still show as errors in the log.<ul>
   <li>
-	<b>Append to errors symbols file - </b>If checked and if the <b>Error symbols file</b> is set to a valid file name, it will append all symbols that have triggered errors during a downloading session, to that file. If unchecked, the content of that file will be reset after every downloading session.</li>
+	<b>Append to errors symbols file - </b>If checked and if the <b>Error symbols file</b> is set to a valid file name, it will append all symbols that have triggered errors during a downloading session, to that file. If unchecked, the content of that file will be reset after every downloading session. If this is unchecked while <b>Ignore symbols in error symbols file during download</b> is checked, a symbol without data is skipped only every other time: when it's skipped it isn't an error, so it isn't in the new file, and it's tried again the next time. Check both to skip it every time.</li>
 	<li>
 	<b>Ignore symbols in error symbols file during download - </b>If checked and the <b>Error symbols file</b> points to a file that contains a list of symbols, YLoader will ignore these symbols during a downloading session, even if they are present in the default symbols list.</li>
 </ul></li>
 	<li>
 	<b>File with symbols to ignore during download - </b>If set to a valid file name pointing to a symbols list file, YLoader will ignore these symbols during a downloading session, even if they are present in the default symbols list.</li>
 </ul>
+
+<p>If YLoader is started with <b>--autoexit</b>, it shows no message when the error symbols file can't be written, it just closes.</p>
 
 One use of these options is to automatically disable repeated download attempts of symbols for which there is no data, with the benefit of increased overall download speed. Or in case of automated symbols list generation, an exclusion symbols list can be created on the fly based on specific criteria, which will prevent data for these symbols to be downloaded.
