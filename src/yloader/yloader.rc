@@ -452,7 +452,7 @@ BEGIN
     CONTROL         "&Append new log (will overwrite old log if unchecked)",IDC_CHECK_APPEND_TO_LOG,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,7,30,181,10
     CONTROL         "L&og only errors events (will log all downloading events if unchecked)",IDC_CHECK_LOG_ONLY_ERRORS,
-                    "Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,7,43,217,14
+                    "Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,7,42,217,18
     CONTROL         "Enable &diagnostic logging (will store detailed debugging information in a separate log file)",IDC_DIAGNOSTIC_LOGGING,
                     "Button",BS_AUTOCHECKBOX | BS_MULTILINE | WS_TABSTOP,7,80,209,19
     GROUPBOX        "Session logging",IDC_SESSION_LOGGING_GROUP,0,0,230,62
@@ -518,7 +518,7 @@ BEGIN
     CONTROL         "",IDC_SPIN_SYMBOL_COLUMN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_HOTTRACK,118,0,10,14
     LTEXT           "Field separator",IDC_FIELD_SEPARATOR,0,19,49,8
     EDITTEXT        IDC_EDIT_FIELD_SEPARATOR,58,17,34,12,ES_AUTOHSCROLL
-    LTEXT           "Volume multiplier",IDC_VOLUME_MULTIPLIER_LABEL,120,19,54,8
+    LTEXT           "Volume multiplier",IDC_VOLUME_MULTIPLIER_LABEL,120,19,58,8
     EDITTEXT        IDC_EDIT_VOLUME_MULTIPLIER_EDIT,178,17,34,12,ES_AUTOHSCROLL
     CONTROL         "m/d/y (ex: 10/25/2007)",IDC_RADIO_US_DATE_FORMAT,"Button",BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP,6,43,92,10
     CONTROL         "d/m/y (ex: 25/10/2007)",IDC_RADIO_EUROPEAN_DATE_FORMAT,
