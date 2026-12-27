@@ -50,7 +50,8 @@
   !insertmacro MUI_PAGE_LICENSE "license.txt"
   !insertmacro MUI_PAGE_DIRECTORY
   !insertmacro MUI_PAGE_INSTFILES
-  !define MUI_FINISHPAGE_RUN "$INSTDIR\yloader.exe"
+  !define MUI_FINISHPAGE_RUN
+  !define MUI_FINISHPAGE_RUN_FUNCTION RunYLoader
   !insertmacro MUI_PAGE_FINISH
 
   !insertmacro MUI_UNPAGE_CONFIRM
@@ -88,6 +89,13 @@ Function .onInit
     MessageBox MB_OK|MB_ICONSTOP "YLoader needs Windows 10 or later, so it can't be installed here. Nothing was changed. If you already have an older version of YLoader, it still works." /SD IDOK
     Abort
   ${EndIf}
+FunctionEnd
+
+;Started by the setup itself, YLoader would get its administrator rights, and
+;Windows blocks drag and drop from Explorer to a program that has them. So ask the
+;Explorer that is already running, which has normal rights, to start it.
+Function RunYLoader
+  Exec '"$WINDIR\explorer.exe" "$INSTDIR\yloader.exe"'
 FunctionEnd
 
 ;--------------------------------
