@@ -18,6 +18,9 @@
   !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\YLoader"
   !define SHORTCUT "$SMPROGRAMS\YLoader.lnk"
 
+  ;Where YLoader keeps its settings and its log, for each user
+  !define DATA_DIR "$LOCALAPPDATA\yloader"
+
   !define YLOADER_INSTALLER_NAME_BASE y6_
 
   !if ${Platform} == win32
@@ -178,6 +181,51 @@ SectionEnd
 ;--------------------------------
 ;Uninstaller Section
 
+;Asks whether to also delete the settings and the log. A silent uninstall keeps
+;them. If it was confirmed with the password of another account, this looks in the
+;folder of that account, so there is normally nothing to ask, and the files of the
+;user stay. Don't look for them in the folders of other users.
+Function un.DeleteSettings
+  ;Another YLoader in a different folder uses the same settings. It's found if it's
+  ;the last one installed, or if it's in one of the default folders.
+  ReadRegStr $0 HKLM "${UNINSTALL_KEY}" "InstallLocation"
+  ${If} $0 != $INSTDIR
+  ${AndIf} ${FileExists} "$0\yloader.exe"
+    Return
+  ${EndIf}
+  ${If} "$PROGRAMFILES32\YLoader" != $INSTDIR
+  ${AndIf} ${FileExists} "$PROGRAMFILES32\YLoader\yloader.exe"
+    Return
+  ${EndIf}
+  ${If} "$PROGRAMFILES64\YLoader" != $INSTDIR
+  ${AndIf} ${FileExists} "$PROGRAMFILES64\YLoader\yloader.exe"
+    Return
+  ${EndIf}
+
+  ;"all" would be the folder shared by all users
+  SetShellVarContext current
+  ${IfNot} ${FileExists} "${DATA_DIR}\settings\settings.ini"
+  ${AndIfNot} ${FileExists} "${DATA_DIR}\log\yloader.log"
+    Return
+  ${EndIf}
+
+  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Also delete your YLoader settings and log? They are in this folder:$\r$\n$\r$\n${DATA_DIR}$\r$\n$\r$\nYour downloaded data is not deleted." /SD IDNO IDYES delete
+  Return
+
+delete:
+  ;Only these files, and only empty folders: older versions could keep downloaded
+  ;data in this folder, and the user can have other files in it
+  Delete "${DATA_DIR}\settings\settings.ini"
+  Delete "${DATA_DIR}\log\yloader.log"
+  RMDir "${DATA_DIR}\settings"
+  RMDir "${DATA_DIR}\log"
+  RMDir "${DATA_DIR}"
+
+  ;The layout of the window, and the remembered installation folder
+  DeleteRegKey HKCU "${KEY}\yloader"
+  DeleteRegValue HKCU ${KEY} ""
+FunctionEnd
+
 Section "Uninstall"
 
   Delete $INSTDIR\yloader.exe
@@ -199,6 +247,8 @@ Section "Uninstall"
   Delete "$INSTDIR\Uninstall.exe"
 
   RMDir "$INSTDIR"
+
+  Call un.DeleteSettings
 
   ;With a 32 bit and a 64 bit YLoader in different folders, these are for the last
   ;one installed, so leave them if that's the other one
