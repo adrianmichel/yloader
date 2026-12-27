@@ -64,6 +64,10 @@ YDataSourcePluginVectorPtr YDataSourcePlugins::getMatchingDataSources(const std:
   return v;
 }
 
+yloader::UniqueIdPtr YDataSourcePlugins::getSelected(const yloader::UniqueIdPtr& chosen) const {
+  return !chosen && size() == 1 ? std::make_shared<yloader::UniqueId>(begin()->first) : chosen;
+}
+
 void YPlugins::process(const std::wstring& path, yloader::PluginLoadingStatusHandler* loadingStatusHandler, std::vector<yloader::InfoPtr>& duplicates) {
   LOG(log_debug, L"processing ", path);
   try {

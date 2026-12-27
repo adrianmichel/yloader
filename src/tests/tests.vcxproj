@@ -169,6 +169,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="CmdLineTests.cpp" />
+    <ClCompile Include="DataSourceTests.cpp" />
     <ClCompile Include="DownloadingTests.cpp" />
     <ClCompile Include="DownloadRetriesTests.cpp" />
     <ClCompile Include="pch.cpp">
