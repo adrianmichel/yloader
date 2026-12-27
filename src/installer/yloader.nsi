@@ -139,6 +139,9 @@ Section "Dummy Section" SecDummy
 	File "${VCRuntimeDir}\vcruntime140_1.dll"
   !endif
 
+  ;YLoader 6.0.0.12 installed this one, which is libz.dll now
+  Delete "$INSTDIR\zlib1.dll"
+
   ;Store installation folder
   WriteRegStr HKCU ${KEY} "" $INSTDIR
 
@@ -184,6 +187,7 @@ Section "Uninstall"
   Delete $INSTDIR\miscwin.dll
   Delete $INSTDIR\yahooplugin.ypi
   Delete $INSTDIR\libz.dll
+  Delete $INSTDIR\zlib1.dll
   Delete $INSTDIR\libcurl.dll
   Delete $INSTDIR\license.txt
   Delete $INSTDIR\mfc140u.dll
