@@ -114,7 +114,55 @@ FunctionEnd
 ;Windows blocks drag and drop from Explorer to a program that has them. So ask the
 ;Explorer that is already running, which has normal rights, to start it.
 Function RunYLoader
+  ;Windows only lets the program in front, which is still the setup, bring another
+  ;one to the front or allow it to come there (-1 is any program)
+  System::Call 'user32::AllowSetForegroundWindow(i -1)'
   Exec '"$WINDIR\explorer.exe" "$INSTDIR\yloader.exe"'
+  Call ShowYLoader
+FunctionEnd
+
+;Waits until YLoader has a window, but not more than about 10 seconds, and brings it
+;to the front. Otherwise it's behind the window that Windows activates when the
+;setup closes. The window is found by the program that it belongs to, since other
+;programs can have the same title.
+Function ShowYLoader
+  System::Call 'kernel32::GetTickCount() i .r9'
+  ${Do}
+    Sleep 100
+    StrCpy $0 0
+    ${Do}
+      System::Call 'user32::FindWindowExW(p 0, p r0, p 0, p 0) p .r0'
+      ${If} $0 = 0
+        ${ExitDo}
+      ${EndIf}
+      ;Only visible windows without an owner (4 is GW_OWNER). Windows itself can add
+      ;some without a title to any program.
+      System::Call 'user32::IsWindowVisible(p r0) i .r1'
+      System::Call 'user32::GetWindow(p r0, i 4) p .r2'
+      System::Call 'user32::GetWindowTextLengthW(p r0) i .r3'
+      ${If} $1 <> 0
+      ${AndIf} $2 = 0
+      ${AndIf} $3 <> 0
+        System::Call 'user32::GetWindowThreadProcessId(p r0, *i .r3)'
+        ;0x1000 is PROCESS_QUERY_LIMITED_INFORMATION
+        System::Call 'kernel32::OpenProcess(i 0x1000, i 0, i r3) p .r4'
+        ${If} $4 <> 0
+          StrCpy $5 ""
+          StrCpy $6 ${NSIS_MAX_STRLEN}
+          System::Call 'kernel32::QueryFullProcessImageNameW(p r4, i 0, w .r5, *i r6r6)'
+          System::Call 'kernel32::CloseHandle(p r4)'
+          ${If} $5 == "$INSTDIR\yloader.exe"
+            ;The window with an update or a message, if there is one, or this one
+            System::Call 'user32::GetLastActivePopup(p r0) p .r0'
+            System::Call 'user32::SetForegroundWindow(p r0)'
+            Return
+          ${EndIf}
+        ${EndIf}
+      ${EndIf}
+    ${Loop}
+    System::Call 'kernel32::GetTickCount() i .r8'
+    IntOp $8 $8 - $9
+  ${LoopUntil} $8 > 10000
 FunctionEnd
 
 ;--------------------------------
