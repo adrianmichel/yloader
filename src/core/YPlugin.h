@@ -222,6 +222,11 @@ using YDataSourcePluginVectorPtr = std::shared_ptr<YDataSourcePluginVector>;
 class YDataSourcePlugins : public YPluginsBase {
  public:
   YDataSourcePluginVectorPtr getMatchingDataSources(const std::wstring& str) const;
+
+  // The data source to use when this one was chosen before. That's the chosen one,
+  // even if its plugin isn't there. If none was chosen (0) and there is only one
+  // data source, then it's that one.
+  yloader::UniqueIdPtr getSelected(const yloader::UniqueIdPtr& chosen) const;
 };
 
 using YDataOutputPlugins = std::map<yloader::UniqueId, YDataOutputPluginPtr>;

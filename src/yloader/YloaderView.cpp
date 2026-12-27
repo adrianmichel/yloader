@@ -278,7 +278,8 @@ void CYLoaderView::LoadParams(const std::wstring& defSymbolsFileName, const std:
     m_dateSeparator = yloader::unescape(GetProfileString(DATE_SEPARATOR_PROP, DEFAULT_DATE_SEPARATOR));
     m_volumeMultiplier = _tstof(GetProfileString(VOLUME_MULTIPLIER_PROP, std::to_wstring( DEFAULT_VOLUME_MULTIPLIER)).c_str());
     std::wstring sds = GetProfileString(SELECTED_DATA_SOURCE_PLUGIN_PROP);
-    m_selectedDataSourcePlugin = sds.empty() ? nullptr : std::make_shared< yloader::UniqueId>(sds.c_str());
+    m_selectedDataSourcePlugin = m_plugins.getDataSourcePlugins().getSelected(
+      sds.empty() ? nullptr : std::make_shared< yloader::UniqueId>(sds.c_str()));
     m_proxyServerAddress = GetProfileString(PROXY_SERVER_ADDRESS_PROP);
     m_proxyServerUserName = GetProfileString(PROXY_SERVER_USER_NAME_PROP);
     m_proxyServerPassword = GetProfileString(PROXY_SERVER_PASSWORD_PROP);
@@ -428,9 +429,10 @@ void CYLoaderView::OnInitialUpdate() {
   //	m_sessionStatusCtrl.SubclassDlgItem(IDC_STATIC_SESSION_STATUS_VALUE,
   // this);
 
-  LoadParams(m_defSymbolsFileName, m_defDataPath);
-
+  // first, because LoadParams needs the plugins to select the data source
   m_plugins.load(yloader::getModulePath());
+
+  LoadParams(m_defSymbolsFileName, m_defDataPath);
 
   m_dataPathEdit.SetUseDir();
   m_symbolsListFileEdit.setRefreshable(this);
