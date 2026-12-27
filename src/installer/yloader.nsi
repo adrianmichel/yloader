@@ -37,8 +37,21 @@
   ;Default installation folder
   InstallDir ${INSTALLDIR}
 
-  ;Name and file
-  Name "YLoader Quotes Downloader ${TYPE} bit"
+  ;The version is the one of yloader.exe
+  !getdllversion "${INDIR}\yloader.exe" YLOADER_VERSION_
+  !define YLOADER_VERSION "${YLOADER_VERSION_1}.${YLOADER_VERSION_2}.${YLOADER_VERSION_3}.${YLOADER_VERSION_4}"
+
+  ;The version as shown to users, such as "6.1 Beta 1", also from yloader.exe
+  !tempfile VERSION_FILE
+  !system `powershell -NoProfile -Command "'!define YLOADER_VERSION_NAME ' + [char]34 + (Get-Item -LiteralPath '${INDIR}\yloader.exe').VersionInfo.ProductVersion + [char]34 | Out-File -Encoding ascii -LiteralPath '${VERSION_FILE}'"` = 0
+  !include "${VERSION_FILE}"
+  !delfile "${VERSION_FILE}"
+  !if "${YLOADER_VERSION_NAME}" == ""
+	!error "yloader.exe has no version name"
+  !endif
+
+  ;The name in the title and in the texts of the setup and the uninstaller
+  Name "YLoader ${YLOADER_VERSION_NAME} (${TYPE} bit)"
   ;OutFile "YLoader.exe"
 
   ;Get installation folder from registry if available
@@ -76,19 +89,6 @@
 
 ;--------------------------------
 ;Details shown in the properties of the installer file
-
-  ;The version is the one of yloader.exe
-  !getdllversion "${INDIR}\yloader.exe" YLOADER_VERSION_
-  !define YLOADER_VERSION "${YLOADER_VERSION_1}.${YLOADER_VERSION_2}.${YLOADER_VERSION_3}.${YLOADER_VERSION_4}"
-
-  ;The version as shown to users, such as "6.1 Beta 1", also from yloader.exe
-  !tempfile VERSION_FILE
-  !system `powershell -NoProfile -Command "'!define YLOADER_VERSION_NAME ' + [char]34 + (Get-Item -LiteralPath '${INDIR}\yloader.exe').VersionInfo.ProductVersion + [char]34 | Out-File -Encoding ascii -LiteralPath '${VERSION_FILE}'"` = 0
-  !include "${VERSION_FILE}"
-  !delfile "${VERSION_FILE}"
-  !if "${YLOADER_VERSION_NAME}" == ""
-	!error "yloader.exe has no version name"
-  !endif
 
   VIProductVersion "${YLOADER_VERSION}"
   VIAddVersionKey /LANG=${LANG_ENGLISH} "CompanyName" "Adrian Michel"
